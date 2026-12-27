@@ -53,6 +53,7 @@ __pycache__/
 /android/.gradle/
 /android/app/build/
 /android/app/.cxx/
+/android/app/src/main/jniLibs/
 /android/local.properties
 /android/release/
 *.apk

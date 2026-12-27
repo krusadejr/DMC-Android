@@ -18,11 +18,8 @@ android {
             abiFilters 'arm64-v8a'
         }
 
-        externalNativeBuild {
-            cmake {
-                arguments '-DANDROID_STL=c++_static'
-            }
-        }
+        // Using pre-built .so libraries from jniLibs/ instead of CMake build
+
     }
 
     buildTypes {
@@ -46,10 +43,11 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    externalNativeBuild {
-        cmake {
-            path 'src/main/cpp/CMakeLists.txt'
-            version '3.22.1'
-        }
-    }
+    // externalNativeBuild {
+    //     cmake {
+    //         path 'src/main/cpp/CMakeLists.txt'
+    //         version '3.22.1'
+    //     }
+    // }
+    // Using pre-built .so libraries from jniLibs/ instead
 }
