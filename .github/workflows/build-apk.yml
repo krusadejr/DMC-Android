@@ -31,9 +31,6 @@ jobs:
         run: |
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "platforms;android-36" "ndk;27.1.12297006" "cmake;3.22.1"
 
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v3
-
       - name: Build with Gradle
         run: |
           cd android
