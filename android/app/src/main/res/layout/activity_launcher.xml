@@ -441,6 +441,50 @@
                             android:text="@string/fov_hint"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
+                        <!-- Aspect Ratio Selector -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/label_aspect_ratio"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp" />
+                            <RadioGroup
+                                android:id="@+id/radioGroupAspectRatio"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginTop="6dp">
+                                <RadioButton
+                                    android:id="@+id/radioBtnFullscreen"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="36dp"
+                                    android:gravity="center_vertical"
+                                    android:text="@string/aspect_ratio_fullscreen"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="12sp"
+                                    android:checked="true" />
+                                <RadioButton
+                                    android:id="@+id/radioBtn16_9"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="36dp"
+                                    android:gravity="center_vertical"
+                                    android:text="@string/aspect_ratio_16_9"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="12sp" />
+                            </RadioGroup>
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/aspect_ratio_hint"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
                     </LinearLayout>
                     <!-- ===================== DLC ===================== -->
                     <LinearLayout

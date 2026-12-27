@@ -7,6 +7,7 @@
 /Binaries/
 /DevilGame/
 /Engine/
+/pulls-personal/
 *.exe
 *.dll
 *.pdb
@@ -78,6 +79,9 @@ desktop.ini
 
 # --- Local regeneration test checkout --------------------------------
 /tools/_regen_check/
+
+# --- Downloaded pre-built APK (personal testing) -----
+/pulls-personal/
 
 # --- Local-only launcher icon override (copyrighted key art) ---------
 /android/app/src/debug/res/

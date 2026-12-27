@@ -146,4 +146,8 @@
     <string name="label_fov">Field of View (FOV)</string>
     <string name="fov_value">%1$d°</string>
     <string name="fov_hint">Camera field of view angle (60° to 110°, default 90°). Note: May not work correctly on all game scenes.</string>
+    <string name="label_aspect_ratio">Aspect Ratio</string>
+    <string name="aspect_ratio_fullscreen">Fullscreen (stretch to device)</string>
+    <string name="aspect_ratio_16_9">16:9 (letterbox)</string>
+    <string name="aspect_ratio_hint">Game display aspect ratio. 16:9 adds black bars to maintain correct proportions.</string>
 </resources>

@@ -74,11 +74,15 @@ public class LauncherActivity extends Activity
     private static final String KEY_VK_DRIVER  = "vulkan_driver_id";
     private static final String KEY_LANGUAGE   = "game_language";
     private static final String KEY_FOV        = "fov_degrees";      /* 60..110 degrees */
+    private static final String KEY_ASPECT_RATIO = "aspect_ratio";   /* 0=fullscreen, 1=16:9 */
     private static final int    CAM_SENS_MIN_X10 = 3;
     private static final int    CAM_SENS_DEF_X10 = 10;
     private static final int    FOV_MIN = 60;
     private static final int    FOV_MAX = 110;
     private static final int    FOV_DEFAULT = 90;
+    private static final int    ASPECT_RATIO_FULLSCREEN = 0;
+    private static final int    ASPECT_RATIO_16_9 = 1;
+    private static final int    ASPECT_RATIO_DEFAULT = ASPECT_RATIO_FULLSCREEN;
 
     private static final int REQ_PICK_GAME_DIR    = 2001;
     private static final int REQ_STORAGE_PERM     = 2002;
@@ -205,6 +209,9 @@ public class LauncherActivity extends Activity
     private TextView txtCameraSensValue;
     private SeekBar seekFov;
     private TextView txtFovValue;
+    private RadioGroup radioGroupAspectRatio;
+    private RadioButton radioBtnFullscreen;
+    private RadioButton radioBtn16_9;
     private TextView[] dlcBadges;
     private ImageView imgGameLogo;
     private ImageView imgLogoWatermark;
@@ -464,6 +471,14 @@ public class LauncherActivity extends Activity
                 if (!suppressControlsUiEvents) {
                     savePreferences();
                 }
+            }
+        });
+        radioGroupAspectRatio = findViewById(R.id.radioGroupAspectRatio);
+        radioBtnFullscreen   = findViewById(R.id.radioBtnFullscreen);
+        radioBtn16_9         = findViewById(R.id.radioBtn16_9);
+        radioGroupAspectRatio.setOnCheckedChangeListener((group, checkedId) -> {
+            if (!suppressControlsUiEvents) {
+                savePreferences();
             }
         });
         View heroLogoFrame  = findViewById(R.id.heroLogoFrame);
@@ -968,6 +983,8 @@ public class LauncherActivity extends Activity
         seekCameraSens.setProgress(sensX10 - CAM_SENS_MIN_X10);
         int fov = Math.max(FOV_MIN, Math.min(FOV_MAX, prefs.getInt(KEY_FOV, FOV_DEFAULT)));
         seekFov.setProgress(fov - FOV_MIN);
+        int aspectRatio = prefs.getInt(KEY_ASPECT_RATIO, ASPECT_RATIO_DEFAULT);
+        setAspectRatio(aspectRatio);
         suppressGraphicsUiEvents = false;
         updatePerfBoostUiState();
         updateCameraSensLabel();
@@ -1000,6 +1017,7 @@ public class LauncherActivity extends Activity
         ed.putBoolean(KEY_TOGGLE_ST, chkToggleStances.isChecked());
         ed.putInt(KEY_CAM_SENS, cameraSensX10());
         ed.putInt(KEY_FOV, fovDegrees());
+        ed.putInt(KEY_ASPECT_RATIO, getAspectRatio());
         ed.putString(KEY_VK_DRIVER, selectedDriverId);
         if (syncCommit) {
             ed.putLong("last_flush_ms", System.currentTimeMillis());
@@ -1027,6 +1045,24 @@ public class LauncherActivity extends Activity
         if (txtFovValue == null) return;
         int fov = fovDegrees();
         txtFovValue.setText(getString(R.string.fov_value, fov));
+    }
+
+    private int getAspectRatio() {
+        if (radioGroupAspectRatio == null) return ASPECT_RATIO_DEFAULT;
+        int selectedId = radioGroupAspectRatio.getCheckedRadioButtonId();
+        if (selectedId == R.id.radioBtn16_9) {
+            return ASPECT_RATIO_16_9;
+        }
+        return ASPECT_RATIO_FULLSCREEN;
+    }
+
+    private void setAspectRatio(int ratio) {
+        if (radioGroupAspectRatio == null) return;
+        if (ratio == ASPECT_RATIO_16_9) {
+            radioBtn16_9.setChecked(true);
+        } else {
+            radioBtnFullscreen.setChecked(true);
+        }
     }
 
     private boolean hasFullStorageAccess() {
@@ -1558,7 +1594,7 @@ public class LauncherActivity extends Activity
         NativeEngineBridge.nativeSetGameLanguage(langCode);
         try {
             ConfigGenerator.writeMobileConfigs(
-                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, fovDegrees());
+                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, fovDegrees(), getAspectRatio());
         } catch (IOException e) {
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;

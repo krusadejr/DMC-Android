@@ -3,12 +3,12 @@ plugins {
 }
 
 android {
-    namespace 'org.dmcrecomp.port'
+    namespace 'org.dmcrecomp.personal'
     compileSdk 34
     ndkVersion '27.1.12297006'
 
     defaultConfig {
-        applicationId 'org.dmcrecomp.port'
+        applicationId 'org.dmcrecomp.personal'
         minSdk 29
         targetSdk 34
         versionCode 48
