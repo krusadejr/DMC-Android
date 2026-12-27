@@ -404,43 +404,44 @@
                         <TextView
                             style="@style/LauncherSectionTitle"
                             android:text="@string/section_personal_tweaks" />
-                        <LinearLayout
+                        <CheckBox
+                            android:id="@+id/chkWideCamera"
                             android:layout_width="match_parent"
-                            android:layout_height="40dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_height="wrap_content"
+                            android:minHeight="40dp"
+                            android:text="@string/chk_wide_camera"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="32dp"
+                            android:text="@string/chk_wide_camera_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
+                        <CheckBox
+                            android:id="@+id/chkPerfOverlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="40dp"
+                            android:text="@string/chk_perf_overlay"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
                             <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/label_fov"
-                                android:textColor="@color/text_primary"
-                                android:textSize="12sp" />
-                            <SeekBar
-                                android:id="@+id/seekFov"
-                                android:layout_width="0dp"
-                                android:layout_height="40dp"
-                                android:layout_weight="1"
-                                android:max="50"
-                                android:progress="30"
-                                android:contentDescription="@string/fov_hint"
-                                android:progressTint="@color/accent_crimson"
-                                android:thumbTint="@color/accent_crimson" />
-                            <TextView
-                                android:id="@+id/txtFovValue"
-                                android:layout_width="36dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="end"
-                                android:textColor="@color/accent_crimson"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_driver_tweak" />
+                            <Spinner
+                                android:id="@+id/spnDriverTweak"
+                                style="@style/LauncherSpinner" />
                         </LinearLayout>
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/fov_hint"
+                            android:text="@string/driver_tweak_hint"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
+                            android:textSize="10.5sp" />
                         <!-- Aspect Ratio Selector -->
                         <LinearLayout
                             android:layout_width="match_parent"

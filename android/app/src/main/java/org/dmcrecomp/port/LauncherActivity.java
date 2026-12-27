@@ -18,6 +18,9 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.util.Log;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -76,13 +79,14 @@ public class LauncherActivity extends Activity
     private static final String KEY_CAM_SENS   = "camera_sens_x10";   /* 3..30 = 0.3x..3.0x */
     private static final String KEY_VK_DRIVER  = "vulkan_driver_id";
     private static final String KEY_LANGUAGE   = "game_language";
-    private static final String KEY_FOV        = "fov_degrees";      /* 60..110 degrees */
+    private static final String KEY_WIDE_CAMERA  = "wide_camera";
+    private static final String KEY_PERF_OVERLAY = "perf_overlay";
+    private static final String KEY_DRIVER_TWEAK = "driver_tweak";
+    private static final String[] TU_DEBUG_VALUES = { "", "noubwc", "sysmem", "gmem", "noubwc,sysmem" };
+    private static final String[] TU_DEBUG_LABELS = { "Off (default)", "noubwc", "sysmem", "gmem", "noubwc + sysmem" };
     private static final String KEY_ASPECT_RATIO = "aspect_ratio";   /* 0=fullscreen, 1=16:9 */
     private static final int    CAM_SENS_MIN_X10 = 3;
     private static final int    CAM_SENS_DEF_X10 = 10;
-    private static final int    FOV_MIN = 60;
-    private static final int    FOV_MAX = 110;
-    private static final int    FOV_DEFAULT = 90;
     private static final int    ASPECT_RATIO_FULLSCREEN = 0;
     private static final int    ASPECT_RATIO_16_9 = 1;
     private static final int    ASPECT_RATIO_DEFAULT = ASPECT_RATIO_FULLSCREEN;
@@ -102,7 +106,7 @@ public class LauncherActivity extends Activity
             ConfigGenerator.PRESET_BALANCED_900P,
             ConfigGenerator.PRESET_HIGH_1080P
     };
-    private static final int[] FPS_CAP_VALUES = new int[] { 60, 30, 0 };
+    private static final int[] FPS_CAP_VALUES = new int[] { 60, 30, 0, 40 };
     private static final String[] LANGUAGE_CODES = new String[] {
             "INT", "ESN", "FRA", "DEU", "ITA", "DUT", "POL", "PTB", "RUS"
     };
@@ -210,8 +214,9 @@ public class LauncherActivity extends Activity
     private CheckBox chkHideUnacquired;
     private SeekBar seekCameraSens;
     private TextView txtCameraSensValue;
-    private SeekBar seekFov;
-    private TextView txtFovValue;
+    private CheckBox chkWideCamera;
+    private CheckBox chkPerfOverlay;
+    private Spinner spnDriverTweak;
     private RadioGroup radioGroupAspectRatio;
     private RadioButton radioBtnFullscreen;
     private RadioButton radioBtn16_9;
@@ -460,21 +465,28 @@ public class LauncherActivity extends Activity
                 }
             }
         });
-        seekFov             = findViewById(R.id.seekFov);
-        txtFovValue         = findViewById(R.id.txtFovValue);
-        seekFov.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        chkWideCamera       = findViewById(R.id.chkWideCamera);
+        chkPerfOverlay      = findViewById(R.id.chkPerfOverlay);
+        chkWideCamera.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!suppressControlsUiEvents && !suppressGraphicsUiEvents) savePreferences();
+        });
+        chkPerfOverlay.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!suppressControlsUiEvents && !suppressGraphicsUiEvents) savePreferences();
+        });
+        spnDriverTweak      = findViewById(R.id.spnDriverTweak);
+        ArrayAdapter<String> tweakAdapter =
+                new ArrayAdapter<>(this, R.layout.item_spinner_compact, TU_DEBUG_LABELS);
+        tweakAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spnDriverTweak.setAdapter(tweakAdapter);
+        spnDriverTweak.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
-            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                updateFovLabel();
-            }
-            @Override
-            public void onStartTrackingTouch(SeekBar sb) { }
-            @Override
-            public void onStopTrackingTouch(SeekBar sb) {
-                if (!suppressControlsUiEvents) {
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!suppressGraphicsUiEvents && !suppressControlsUiEvents) {
                     savePreferences();
                 }
             }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
         radioGroupAspectRatio = findViewById(R.id.radioGroupAspectRatio);
         radioBtnFullscreen   = findViewById(R.id.radioBtnFullscreen);
@@ -549,7 +561,7 @@ public class LauncherActivity extends Activity
         ArrayAdapter<String> fpsAdapter = new ArrayAdapter<>(
                 this,
                 R.layout.item_spinner_compact,
-                new String[] { "60 FPS (Recommended)", "30 FPS (Battery)", "Uncapped" });
+                new String[] { "60 FPS (Recommended)", "30 FPS (Battery)", "Uncapped", "40 FPS (120 Hz)" });
         fpsAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spnFpsCap.setAdapter(fpsAdapter);
 
@@ -991,14 +1003,15 @@ public class LauncherActivity extends Activity
         int sensX10 = Math.max(CAM_SENS_MIN_X10, Math.min(CAM_SENS_MIN_X10 + seekCameraSens.getMax(),
                 prefs.getInt(KEY_CAM_SENS, CAM_SENS_DEF_X10)));
         seekCameraSens.setProgress(sensX10 - CAM_SENS_MIN_X10);
-        int fov = Math.max(FOV_MIN, Math.min(FOV_MAX, prefs.getInt(KEY_FOV, FOV_DEFAULT)));
-        seekFov.setProgress(fov - FOV_MIN);
+        chkWideCamera.setChecked(prefs.getBoolean(KEY_WIDE_CAMERA, false));
+        chkPerfOverlay.setChecked(prefs.getBoolean(KEY_PERF_OVERLAY, false));
+        spnDriverTweak.setSelection(Math.max(0,
+                Math.min(TU_DEBUG_VALUES.length - 1, prefs.getInt(KEY_DRIVER_TWEAK, 0))));
         int aspectRatio = prefs.getInt(KEY_ASPECT_RATIO, ASPECT_RATIO_DEFAULT);
         setAspectRatio(aspectRatio);
         suppressGraphicsUiEvents = false;
         updatePerfBoostUiState();
         updateCameraSensLabel();
-        updateFovLabel();
         updateViewportLabel();
 
         selectedDriverId = prefs.getString(KEY_VK_DRIVER, VulkanDriverManager.ID_BUNDLED_TURNIP);
@@ -1026,7 +1039,9 @@ public class LauncherActivity extends Activity
         ed.putBoolean(KEY_SKIP_MOVIE, chkSkipMovies.isChecked());
         ed.putBoolean(KEY_TOGGLE_ST, chkToggleStances.isChecked());
         ed.putInt(KEY_CAM_SENS, cameraSensX10());
-        ed.putInt(KEY_FOV, fovDegrees());
+        ed.putBoolean(KEY_WIDE_CAMERA, chkWideCamera.isChecked());
+        ed.putBoolean(KEY_PERF_OVERLAY, chkPerfOverlay.isChecked());
+        ed.putInt(KEY_DRIVER_TWEAK, spnDriverTweak.getSelectedItemPosition());
         ed.putInt(KEY_ASPECT_RATIO, getAspectRatio());
         ed.putString(KEY_VK_DRIVER, selectedDriverId);
         if (syncCommit) {
@@ -1047,14 +1062,23 @@ public class LauncherActivity extends Activity
         txtCameraSensValue.setText(getString(R.string.camera_sens_value, v / 10, v % 10));
     }
 
-    private int fovDegrees() {
-        return FOV_MIN + (seekFov != null ? seekFov.getProgress() : FOV_DEFAULT - FOV_MIN);
+    /* The native bridge only defaults DXVK_HUD when unset, and Turnip reads TU_DEBUG itself. */
+    private void applyDriverEnvironment() {
+        int tweak = Math.max(0, Math.min(TU_DEBUG_VALUES.length - 1, spnDriverTweak.getSelectedItemPosition()));
+        try {
+            setOrClearEnv("TU_DEBUG", TU_DEBUG_VALUES[tweak]);
+            setOrClearEnv("DXVK_HUD", chkPerfOverlay.isChecked() ? "fps,frametimes,compiler" : "");
+        } catch (ErrnoException e) {
+            Log.w("DmCLauncher", "Could not set driver environment", e);
+        }
     }
 
-    private void updateFovLabel() {
-        if (txtFovValue == null) return;
-        int fov = fovDegrees();
-        txtFovValue.setText(getString(R.string.fov_value, fov));
+    private static void setOrClearEnv(String name, String value) throws ErrnoException {
+        if (value.isEmpty()) {
+            Os.unsetenv(name);
+        } else {
+            Os.setenv(name, value, true);
+        }
     }
 
     private int getAspectRatio() {
@@ -1629,11 +1653,17 @@ public class LauncherActivity extends Activity
          * hardware display compositor (MDP/SurfaceFlinger) scales fullscreen at 0 GPU cost. */
         applyPresetSurfaceSize(preset);
 
+        /* 40 FPS only paces evenly on a 120 Hz refresh. */
+        WindowManager.LayoutParams windowAttrs = getWindow().getAttributes();
+        windowAttrs.preferredRefreshRate = fpsCap == 40 ? 120.0f : 0.0f;
+        getWindow().setAttributes(windowAttrs);
+        applyDriverEnvironment();
+
         String langCode = selectedLanguageCode();
         NativeEngineBridge.nativeSetGameLanguage(langCode);
         try {
             ConfigGenerator.writeMobileConfigs(
-                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, fovDegrees());
+                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, chkWideCamera.isChecked());
         } catch (IOException e) {
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;
