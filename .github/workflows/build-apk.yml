@@ -21,13 +21,15 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          echo y | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses 2>/dev/null || true
 
       - name: Install Android components
         run: |
-          sdkmanager "platforms;android-34" "platforms;android-36" "ndk;27.1.12297006" "cmake;3.22.1"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "platforms;android-36" "ndk;27.1.12297006" "cmake;3.22.1"
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v3
