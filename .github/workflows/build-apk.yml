@@ -35,7 +35,7 @@ jobs:
         run: |
           cd android
           chmod +x ../gradlew 2>/dev/null || true
-          gradle assembleDebug --offline --no-daemon
+          gradle assembleDebug --no-daemon
         env:
           JAVA_HOME: ${{ env.JAVA_HOME }}
 
