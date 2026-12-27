@@ -34,10 +34,29 @@ jobs:
       - name: Extract native libraries from original APK
         run: |
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          cd android/app/src/main/jniLibs/arm64-v8a
+          mkdir -p /tmp/apk_extract
+          
+          echo "Downloading original APK..."
           wget -q https://github.com/sindufha/DMC-Android/releases/download/0.7.13/DmC-Recomp-v0.7.13-arm64-v8a.apk -O /tmp/original.apk
-          unzip -q /tmp/original.apk "lib/arm64-v8a/*.so" -d /tmp/
-          mv /tmp/lib/arm64-v8a/*.so .
+          
+          if [ ! -f /tmp/original.apk ]; then
+            echo "ERROR: Failed to download APK"
+            exit 1
+          fi
+          
+          echo "Extracting .so files..."
+          cd /tmp/apk_extract
+          unzip -q /tmp/original.apk "lib/arm64-v8a/*.so"
+          
+          if [ -d lib/arm64-v8a ]; then
+            cp lib/arm64-v8a/*.so $(git rev-parse --show-toplevel)/android/app/src/main/jniLibs/arm64-v8a/
+            echo "Successfully extracted $(ls $(git rev-parse --show-toplevel)/android/app/src/main/jniLibs/arm64-v8a/*.so | wc -l) .so files"
+          else
+            echo "ERROR: lib/arm64-v8a directory not found in APK"
+            unzip -l /tmp/original.apk | grep "\.so"
+            exit 1
+          fi
+          
           rm -f /tmp/original.apk
 
       - name: Build with Gradle
