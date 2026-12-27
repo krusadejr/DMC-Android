@@ -36,7 +36,7 @@ jobs:
           wget -nv https://github.com/sindufha/DMC-Android/releases/download/v0.7.13/DmC-Recomp-v0.7.13-arm64-v8a.apk -O /tmp/original.apk
           echo "779e936095cd1e6f1f2896b2f439aae83f755cd7a80ba66db59a52bd203ad93d  /tmp/original.apk" | sha256sum -c -
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          unzip -j /tmp/original.apk 'lib/arm64-v8a/*.so' -d android/app/src/main/jniLibs/arm64-v8a
+          unzip -o -j /tmp/original.apk 'lib/arm64-v8a/*.so' -d android/app/src/main/jniLibs/arm64-v8a
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
