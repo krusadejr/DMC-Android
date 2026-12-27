@@ -84,6 +84,8 @@ public class LauncherActivity extends Activity
     private static final String KEY_DRIVER_TWEAK = "driver_tweak";
     private static final String[] TU_DEBUG_VALUES = { "", "noubwc", "sysmem", "gmem", "noubwc,sysmem" };
     private static final String[] TU_DEBUG_LABELS = { "Off (default)", "noubwc", "sysmem", "gmem", "noubwc + sysmem" };
+    private static final String[] EFFECT_KEYS = { "fx_motion_blur", "fx_depth_of_field", "fx_bloom", "fx_shadows" };
+    private static final String[] EFFECT_LABELS = { "Auto (preset)", "On", "Off" };
     private static final String KEY_ASPECT_RATIO = "aspect_ratio";   /* 0=fullscreen, 1=16:9 */
     private static final int    CAM_SENS_MIN_X10 = 3;
     private static final int    CAM_SENS_DEF_X10 = 10;
@@ -217,6 +219,7 @@ public class LauncherActivity extends Activity
     private CheckBox chkWideCamera;
     private CheckBox chkPerfOverlay;
     private Spinner spnDriverTweak;
+    private Spinner[] spnEffects;
     private RadioGroup radioGroupAspectRatio;
     private RadioButton radioBtnFullscreen;
     private RadioButton radioBtn16_9;
@@ -488,6 +491,29 @@ public class LauncherActivity extends Activity
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
+        spnEffects = new Spinner[] {
+                findViewById(R.id.spnMotionBlur),
+                findViewById(R.id.spnDepthOfField),
+                findViewById(R.id.spnBloom),
+                findViewById(R.id.spnShadows)
+        };
+        AdapterView.OnItemSelectedListener effectListener = new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!suppressGraphicsUiEvents && !suppressControlsUiEvents) {
+                    savePreferences();
+                }
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        };
+        for (Spinner spinner : spnEffects) {
+            ArrayAdapter<String> effectAdapter =
+                    new ArrayAdapter<>(this, R.layout.item_spinner_compact, EFFECT_LABELS);
+            effectAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(effectAdapter);
+            spinner.setOnItemSelectedListener(effectListener);
+        }
         radioGroupAspectRatio = findViewById(R.id.radioGroupAspectRatio);
         radioBtnFullscreen   = findViewById(R.id.radioBtnFullscreen);
         radioBtn16_9         = findViewById(R.id.radioBtn16_9);
@@ -1005,6 +1031,10 @@ public class LauncherActivity extends Activity
         seekCameraSens.setProgress(sensX10 - CAM_SENS_MIN_X10);
         chkWideCamera.setChecked(prefs.getBoolean(KEY_WIDE_CAMERA, false));
         chkPerfOverlay.setChecked(prefs.getBoolean(KEY_PERF_OVERLAY, false));
+        for (int i = 0; i < spnEffects.length; i++) {
+            spnEffects[i].setSelection(Math.max(0,
+                    Math.min(EFFECT_LABELS.length - 1, prefs.getInt(EFFECT_KEYS[i], 0))));
+        }
         spnDriverTweak.setSelection(Math.max(0,
                 Math.min(TU_DEBUG_VALUES.length - 1, prefs.getInt(KEY_DRIVER_TWEAK, 0))));
         int aspectRatio = prefs.getInt(KEY_ASPECT_RATIO, ASPECT_RATIO_DEFAULT);
@@ -1041,6 +1071,9 @@ public class LauncherActivity extends Activity
         ed.putInt(KEY_CAM_SENS, cameraSensX10());
         ed.putBoolean(KEY_WIDE_CAMERA, chkWideCamera.isChecked());
         ed.putBoolean(KEY_PERF_OVERLAY, chkPerfOverlay.isChecked());
+        for (int i = 0; i < spnEffects.length; i++) {
+            ed.putInt(EFFECT_KEYS[i], spnEffects[i].getSelectedItemPosition());
+        }
         ed.putInt(KEY_DRIVER_TWEAK, spnDriverTweak.getSelectedItemPosition());
         ed.putInt(KEY_ASPECT_RATIO, getAspectRatio());
         ed.putString(KEY_VK_DRIVER, selectedDriverId);
@@ -1659,11 +1692,16 @@ public class LauncherActivity extends Activity
         getWindow().setAttributes(windowAttrs);
         applyDriverEnvironment();
 
+        int[] effectModes = new int[spnEffects.length];
+        for (int i = 0; i < spnEffects.length; i++) {
+            effectModes[i] = spnEffects[i].getSelectedItemPosition();
+        }
+
         String langCode = selectedLanguageCode();
         NativeEngineBridge.nativeSetGameLanguage(langCode);
         try {
             ConfigGenerator.writeMobileConfigs(
-                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, chkWideCamera.isChecked());
+                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, chkWideCamera.isChecked(), effectModes);
         } catch (IOException e) {
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;

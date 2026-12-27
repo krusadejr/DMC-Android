@@ -94,7 +94,7 @@ public final class ConfigGenerator {
             int surfaceH,
             boolean performanceBoost,
             String languageCode) throws IOException {
-        return writeMobileConfigs(internalFilesDir, preset, fpsCap, surfaceW, surfaceH, performanceBoost, languageCode, false);
+        return writeMobileConfigs(internalFilesDir, preset, fpsCap, surfaceW, surfaceH, performanceBoost, languageCode, false, new int[4]);
     }
 
     public static File writeMobileConfigs(
@@ -105,7 +105,8 @@ public final class ConfigGenerator {
             int surfaceH,
             boolean performanceBoost,
             String languageCode,
-            boolean wideCamera) throws IOException {
+            boolean wideCamera,
+            int[] effectModes) throws IOException {
 
         final String ue3Lang = normalizeLanguageCode(languageCode);
 
@@ -204,6 +205,11 @@ public final class ConfigGenerator {
 
         final boolean enableShadows     = !lowFx;
         final boolean enableHeavyPostFx = !lowFx;
+        /* effectModes order: motion blur, depth of field, bloom, shadows. */
+        final boolean motionBlur        = resolveEffect(effectModes[0], enableHeavyPostFx);
+        final boolean depthOfField      = resolveEffect(effectModes[1], enableHeavyPostFx);
+        final boolean bloom             = resolveEffect(effectModes[2], enableHeavyPostFx);
+        final boolean shadows           = resolveEffect(effectModes[3], enableShadows);
         final int detailMode            = lowFx ? 1 : 2;
         final int skelMeshLodBias       = isUltra ? 1 : 0;
         /* Keep top particle & effect atlas mips (LODBias=0, MaxLODSize=4096) across all
@@ -245,17 +251,17 @@ public final class ConfigGenerator {
         sysOverrides.put("bAllowSeparateTranslucency", "True");
         sysOverrides.put("bEnableHighResolutionShadows", boolStr(highResShadows));
         sysOverrides.put("bEnableHighResolutionTextures", boolStr(highResTextures));
-        sysOverrides.put("DynamicShadows", boolStr(enableShadows));
-        sysOverrides.put("LightEnvironmentShadows", boolStr(enableShadows));
-        sysOverrides.put("bAllowWholeSceneDominantShadows", boolStr(enableShadows));
-        sysOverrides.put("bEnableForegroundShadowsOnWorld", boolStr(enableShadows));
+        sysOverrides.put("DynamicShadows", boolStr(shadows));
+        sysOverrides.put("LightEnvironmentShadows", boolStr(shadows));
+        sysOverrides.put("bAllowWholeSceneDominantShadows", boolStr(shadows));
+        sysOverrides.put("bEnableForegroundShadowsOnWorld", boolStr(shadows));
         sysOverrides.put("MaxShadowResolution", String.valueOf(maxShadowRes));
         sysOverrides.put("MaxWholeSceneDominantShadowResolution", String.valueOf(maxDomShadowRes));
-        sysOverrides.put("Bloom", boolStr(enableHeavyPostFx));
-        sysOverrides.put("DepthOfField", boolStr(enableHeavyPostFx));
-        sysOverrides.put("MotionBlur", boolStr(enableHeavyPostFx));
-        sysOverrides.put("MotionBlurPause", boolStr(enableHeavyPostFx));
-        sysOverrides.put("MotionBlurSkinning", enableHeavyPostFx ? "2" : "0");
+        sysOverrides.put("Bloom", boolStr(bloom));
+        sysOverrides.put("DepthOfField", boolStr(depthOfField));
+        sysOverrides.put("MotionBlur", boolStr(motionBlur));
+        sysOverrides.put("MotionBlurPause", boolStr(motionBlur));
+        sysOverrides.put("MotionBlurSkinning", motionBlur ? "2" : "0");
         sysOverrides.put("Distortion", boolStr(enableHeavyPostFx));
         sysOverrides.put("FilteredDistortion", boolStr(enableHeavyPostFx));
         sysOverrides.put("DropParticleDistortion", boolStr(!enableHeavyPostFx));
@@ -376,6 +382,10 @@ public final class ConfigGenerator {
             default:
                 return "INT";
         }
+    }
+
+    private static boolean resolveEffect(int mode, boolean presetDefault) {
+        return mode == 1 || (mode != 2 && presetDefault);
     }
 
     private static String boolStr(boolean v) {

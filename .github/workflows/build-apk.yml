@@ -48,8 +48,13 @@ jobs:
           KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing.p12"
-            echo "DMC_KEYSTORE=$RUNNER_TEMP/signing.p12" >> "$GITHUB_ENV"
+            key="$RUNNER_TEMP/signing.p12"
+            if ! printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$key" ||
+               ! keytool -list -keystore "$key" -storepass android -alias androiddebugkey > /dev/null; then
+              echo "::error::SIGNING_KEYSTORE_B64 is not the signing key (${#KEYSTORE_B64} characters, expected about 3500). Paste the contents of dmc.p12.base64.txt again."
+              exit 1
+            fi
+            echo "DMC_KEYSTORE=$key" >> "$GITHUB_ENV"
           else
             echo "::warning::No SIGNING_KEYSTORE_B64 secret; this APK uses a temporary key."
           fi

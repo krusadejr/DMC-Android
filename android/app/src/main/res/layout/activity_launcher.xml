@@ -442,6 +442,48 @@
                             android:text="@string/driver_tweak_hint"
                             android:textColor="@color/text_secondary"
                             android:textSize="10.5sp" />
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
+                            <TextView
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_motion_blur" />
+                            <Spinner
+                                android:id="@+id/spnMotionBlur"
+                                style="@style/LauncherSpinner" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
+                            <TextView
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_depth_of_field" />
+                            <Spinner
+                                android:id="@+id/spnDepthOfField"
+                                style="@style/LauncherSpinner" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
+                            <TextView
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_bloom" />
+                            <Spinner
+                                android:id="@+id/spnBloom"
+                                style="@style/LauncherSpinner" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
+                            <TextView
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_shadows" />
+                            <Spinner
+                                android:id="@+id/spnShadows"
+                                style="@style/LauncherSpinner" />
+                        </LinearLayout>
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/effects_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
                         <!-- Aspect Ratio Selector -->
                         <LinearLayout
                             android:layout_width="match_parent"

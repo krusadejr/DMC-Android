@@ -147,6 +147,11 @@
     <string name="chk_wide_camera_hint">Also affects in-engine cutscenes. On a fresh install it applies from the second launch.</string>
     <string name="chk_perf_overlay">Performance overlay (FPS, frame times, shader compiler)</string>
     <string name="label_driver_tweak">Turnip fix</string>
+    <string name="label_motion_blur">Motion blur</string>
+    <string name="label_depth_of_field">Depth of field</string>
+    <string name="label_bloom">Bloom</string>
+    <string name="label_shadows">Shadows</string>
+    <string name="effects_hint">Auto follows the graphics preset and Performance Boost.</string>
     <string name="driver_tweak_hint">For graphics glitches such as rainbow colours. Try one at a time; some can lower FPS.</string>
     <string name="label_aspect_ratio">Aspect Ratio</string>
     <string name="aspect_ratio_fullscreen">Fullscreen (stretch to device)</string>
