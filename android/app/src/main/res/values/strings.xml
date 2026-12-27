@@ -140,4 +140,10 @@
     <string name="pause_toast_saved">HUD layout saved &amp; applied</string>
     <string name="pause_toast_reverted">Draft edits discarded</string>
     <string name="pause_toast_reset_all">All HUD controls reset to default</string>
+
+    <!-- Personal Tweaks Section -->
+    <string name="section_personal_tweaks">Personal Tweaks</string>
+    <string name="label_fov">Field of View (FOV)</string>
+    <string name="fov_value">%1$d°</string>
+    <string name="fov_hint">Camera field of view angle (60° to 110°, default 90°). Note: May not work correctly on all game scenes.</string>
 </resources>

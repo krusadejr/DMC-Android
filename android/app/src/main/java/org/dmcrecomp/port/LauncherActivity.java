@@ -73,8 +73,12 @@ public class LauncherActivity extends Activity
     private static final String KEY_CAM_SENS   = "camera_sens_x10";   /* 3..30 = 0.3x..3.0x */
     private static final String KEY_VK_DRIVER  = "vulkan_driver_id";
     private static final String KEY_LANGUAGE   = "game_language";
+    private static final String KEY_FOV        = "fov_degrees";      /* 60..110 degrees */
     private static final int    CAM_SENS_MIN_X10 = 3;
     private static final int    CAM_SENS_DEF_X10 = 10;
+    private static final int    FOV_MIN = 60;
+    private static final int    FOV_MAX = 110;
+    private static final int    FOV_DEFAULT = 90;
 
     private static final int REQ_PICK_GAME_DIR    = 2001;
     private static final int REQ_STORAGE_PERM     = 2002;
@@ -199,6 +203,8 @@ public class LauncherActivity extends Activity
     private CheckBox chkHideUnacquired;
     private SeekBar seekCameraSens;
     private TextView txtCameraSensValue;
+    private SeekBar seekFov;
+    private TextView txtFovValue;
     private TextView[] dlcBadges;
     private ImageView imgGameLogo;
     private ImageView imgLogoWatermark;
@@ -434,6 +440,22 @@ public class LauncherActivity extends Activity
                 if (fromUser && !suppressControlsUiEvents) {
                     touchGamepadOverlay.setCameraSensitivity(cameraSensX10() / 10.0f);
                 }
+            }
+            @Override
+            public void onStartTrackingTouch(SeekBar sb) { }
+            @Override
+            public void onStopTrackingTouch(SeekBar sb) {
+                if (!suppressControlsUiEvents) {
+                    savePreferences();
+                }
+            }
+        });
+        seekFov             = findViewById(R.id.seekFov);
+        txtFovValue         = findViewById(R.id.txtFovValue);
+        seekFov.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                updateFovLabel();
             }
             @Override
             public void onStartTrackingTouch(SeekBar sb) { }
@@ -944,9 +966,12 @@ public class LauncherActivity extends Activity
         int sensX10 = Math.max(CAM_SENS_MIN_X10, Math.min(CAM_SENS_MIN_X10 + seekCameraSens.getMax(),
                 prefs.getInt(KEY_CAM_SENS, CAM_SENS_DEF_X10)));
         seekCameraSens.setProgress(sensX10 - CAM_SENS_MIN_X10);
+        int fov = Math.max(FOV_MIN, Math.min(FOV_MAX, prefs.getInt(KEY_FOV, FOV_DEFAULT)));
+        seekFov.setProgress(fov - FOV_MIN);
         suppressGraphicsUiEvents = false;
         updatePerfBoostUiState();
         updateCameraSensLabel();
+        updateFovLabel();
         updateViewportLabel();
 
         selectedDriverId = prefs.getString(KEY_VK_DRIVER, VulkanDriverManager.ID_BUNDLED_TURNIP);
@@ -974,6 +999,7 @@ public class LauncherActivity extends Activity
         ed.putBoolean(KEY_SKIP_MOVIE, chkSkipMovies.isChecked());
         ed.putBoolean(KEY_TOGGLE_ST, chkToggleStances.isChecked());
         ed.putInt(KEY_CAM_SENS, cameraSensX10());
+        ed.putInt(KEY_FOV, fovDegrees());
         ed.putString(KEY_VK_DRIVER, selectedDriverId);
         if (syncCommit) {
             ed.putLong("last_flush_ms", System.currentTimeMillis());
@@ -991,6 +1017,16 @@ public class LauncherActivity extends Activity
         if (txtCameraSensValue == null) return;
         int v = cameraSensX10();
         txtCameraSensValue.setText(getString(R.string.camera_sens_value, v / 10, v % 10));
+    }
+
+    private int fovDegrees() {
+        return FOV_MIN + (seekFov != null ? seekFov.getProgress() : FOV_DEFAULT - FOV_MIN);
+    }
+
+    private void updateFovLabel() {
+        if (txtFovValue == null) return;
+        int fov = fovDegrees();
+        txtFovValue.setText(getString(R.string.fov_value, fov));
     }
 
     private boolean hasFullStorageAccess() {
@@ -1522,7 +1558,7 @@ public class LauncherActivity extends Activity
         NativeEngineBridge.nativeSetGameLanguage(langCode);
         try {
             ConfigGenerator.writeMobileConfigs(
-                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode);
+                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, fovDegrees());
         } catch (IOException e) {
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;
