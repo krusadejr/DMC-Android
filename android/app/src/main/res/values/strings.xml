@@ -146,6 +146,12 @@
     <string name="chk_wide_camera">Wide camera (zoomed-out FOV mod)</string>
     <string name="chk_wide_camera_hint">Also affects in-engine cutscenes. On a fresh install it applies from the second launch.</string>
     <string name="chk_perf_overlay">Performance overlay (FPS, frame times, shader compiler)</string>
+    <string name="chk_auto_backup">Back up saves automatically</string>
+    <string name="auto_backup_hint">Keeps the last 10 versions in Documents/DmC Personal Saves. Restore with Import saves.</string>
+    <string name="auto_backup_done">Backed up to Documents/DmC Personal Saves/%1$s</string>
+    <string name="auto_backup_off">Automatic backup is off.</string>
+    <string name="auto_backup_no_access">Grant All files access to enable backups.</string>
+    <string name="auto_backup_failed">Automatic backup failed: %1$s</string>
     <string name="label_driver_tweak">Turnip fix</string>
     <string name="label_motion_blur">Motion blur</string>
     <string name="label_depth_of_field">Depth of field</string>

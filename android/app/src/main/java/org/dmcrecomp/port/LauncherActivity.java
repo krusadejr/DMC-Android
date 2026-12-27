@@ -47,6 +47,7 @@ import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -85,6 +86,9 @@ public class LauncherActivity extends Activity
     private static final String[] TU_DEBUG_VALUES = { "", "noubwc", "sysmem", "gmem", "noubwc,sysmem" };
     private static final String[] TU_DEBUG_LABELS = { "Off (default)", "noubwc", "sysmem", "gmem", "noubwc + sysmem" };
     private static final String[] EFFECT_KEYS = { "fx_motion_blur", "fx_depth_of_field", "fx_bloom", "fx_shadows" };
+    private static final String KEY_AUTO_BACKUP = "auto_backup";
+    private static final int    AUTO_BACKUP_KEEP = 10;
+    private static final String AUTO_BACKUP_FOLDER = "DmC Personal Saves";
     private static final String[] EFFECT_LABELS = { "Auto (preset)", "On", "Off" };
     private static final String KEY_ASPECT_RATIO = "aspect_ratio";   /* 0=fullscreen, 1=16:9 */
     private static final int    CAM_SENS_MIN_X10 = 3;
@@ -220,6 +224,8 @@ public class LauncherActivity extends Activity
     private CheckBox chkPerfOverlay;
     private Spinner spnDriverTweak;
     private Spinner[] spnEffects;
+    private CheckBox chkAutoBackup;
+    private TextView txtAutoBackupStatus;
     private RadioGroup radioGroupAspectRatio;
     private RadioButton radioBtnFullscreen;
     private RadioButton radioBtn16_9;
@@ -293,6 +299,7 @@ public class LauncherActivity extends Activity
             startFpsOverlay();
         } else if (!gameplayActive && !saveTransferBusy) {
             refreshSaveStatusAsync(null, false);
+            runAutoBackup();
         }
     }
 
@@ -514,6 +521,14 @@ public class LauncherActivity extends Activity
             spinner.setAdapter(effectAdapter);
             spinner.setOnItemSelectedListener(effectListener);
         }
+        chkAutoBackup       = findViewById(R.id.chkAutoBackup);
+        txtAutoBackupStatus = findViewById(R.id.txtAutoBackupStatus);
+        chkAutoBackup.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!suppressControlsUiEvents && !suppressGraphicsUiEvents) {
+                savePreferences();
+                runAutoBackup();
+            }
+        });
         radioGroupAspectRatio = findViewById(R.id.radioGroupAspectRatio);
         radioBtnFullscreen   = findViewById(R.id.radioBtnFullscreen);
         radioBtn16_9         = findViewById(R.id.radioBtn16_9);
@@ -1030,6 +1045,7 @@ public class LauncherActivity extends Activity
                 prefs.getInt(KEY_CAM_SENS, CAM_SENS_DEF_X10)));
         seekCameraSens.setProgress(sensX10 - CAM_SENS_MIN_X10);
         chkWideCamera.setChecked(prefs.getBoolean(KEY_WIDE_CAMERA, false));
+        chkAutoBackup.setChecked(prefs.getBoolean(KEY_AUTO_BACKUP, true));
         chkPerfOverlay.setChecked(prefs.getBoolean(KEY_PERF_OVERLAY, false));
         for (int i = 0; i < spnEffects.length; i++) {
             spnEffects[i].setSelection(Math.max(0,
@@ -1070,6 +1086,7 @@ public class LauncherActivity extends Activity
         ed.putBoolean(KEY_TOGGLE_ST, chkToggleStances.isChecked());
         ed.putInt(KEY_CAM_SENS, cameraSensX10());
         ed.putBoolean(KEY_WIDE_CAMERA, chkWideCamera.isChecked());
+        ed.putBoolean(KEY_AUTO_BACKUP, chkAutoBackup.isChecked());
         ed.putBoolean(KEY_PERF_OVERLAY, chkPerfOverlay.isChecked());
         for (int i = 0; i < spnEffects.length; i++) {
             ed.putInt(EFFECT_KEYS[i], spnEffects[i].getSelectedItemPosition());
@@ -1157,6 +1174,34 @@ public class LauncherActivity extends Activity
         splashSurfaceView.setLayoutParams(
                 new FrameLayout.LayoutParams(viewW, viewH, android.view.Gravity.CENTER));
         root.setBackgroundColor(viewW > 0 ? Color.BLACK : getColor(R.color.bg_root));
+    }
+
+    private void runAutoBackup() {
+        if (!chkAutoBackup.isChecked()) {
+            txtAutoBackupStatus.setText(R.string.auto_backup_off);
+            return;
+        }
+        if (!hasFullStorageAccess()) {
+            txtAutoBackupStatus.setText(R.string.auto_backup_no_access);
+            return;
+        }
+        final File backupDir = new File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+                AUTO_BACKUP_FOLDER);
+        ioExecutor.execute(() -> {
+            String message;
+            try {
+                File made = SaveDataManager.autoBackup(this, backupDir, AUTO_BACKUP_KEEP);
+                message = made != null
+                        ? getString(R.string.auto_backup_done, made.getName())
+                        : getString(R.string.auto_backup_hint);
+            } catch (IOException e) {
+                Log.w("DmCLauncher", "Automatic save backup failed", e);
+                message = getString(R.string.auto_backup_failed, e.getMessage());
+            }
+            final String status = message;
+            runOnUiThread(() -> txtAutoBackupStatus.setText(status));
+        });
     }
 
     private boolean hasFullStorageAccess() {

@@ -13,18 +13,24 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
@@ -136,6 +142,58 @@ public final class SaveDataManager {
             }
         }
         return new SaveSummary(files.size(), total, hasStory, hasVergil);
+    }
+
+    private static final String AUTO_PREFIX = "DmC_AutoSave_";
+
+    /** Zips the saves into backupDir unless the newest backup already matches; returns the new file or null. */
+    public static synchronized File autoBackup(Context context, File backupDir, int keep) throws IOException {
+        List<File> files = listSaveFiles(getSaveDir(context));
+        if (files.isEmpty()) return null;
+        if (!backupDir.isDirectory() && !backupDir.mkdirs()) {
+            throw new IOException("Cannot create " + backupDir);
+        }
+        File[] old = backupDir.listFiles((dir, name) -> name.startsWith(AUTO_PREFIX) && name.endsWith(".zip"));
+        if (old == null) {
+            throw new IOException("Cannot read " + backupDir);
+        }
+        Arrays.sort(old);
+        if (old.length > 0 && zipMatches(old[old.length - 1], files)) return null;
+
+        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+        File target = new File(backupDir, AUTO_PREFIX + stamp + ".zip");
+        File temp = new File(backupDir, target.getName() + ".tmp");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(temp))) {
+            for (File f : files) {
+                zos.putNextEntry(new ZipEntry(f.getName()));
+                Files.copy(f.toPath(), zos);
+                zos.closeEntry();
+            }
+        }
+        if (!temp.renameTo(target)) {
+            throw new IOException("Cannot finish " + target.getName());
+        }
+        for (int i = 0; i <= old.length - keep; i++) {
+            //noinspection ResultOfMethodCallIgnored
+            old[i].delete();
+        }
+        return target;
+    }
+
+    private static boolean zipMatches(File zip, List<File> files) throws IOException {
+        try (ZipFile zipFile = new ZipFile(zip)) {
+            if (zipFile.size() != files.size()) return false;
+            for (File f : files) {
+                ZipEntry entry = zipFile.getEntry(f.getName());
+                if (entry == null) return false;
+                CRC32 crc = new CRC32();
+                crc.update(Files.readAllBytes(f.toPath()));
+                if (entry.getCrc() != crc.getValue()) return false;
+            }
+            return true;
+        } catch (ZipException damaged) {
+            return false;
+        }
     }
 
     /** Exports all save files in SaveData/ into a flat PC-compatible .zip archive. */

@@ -620,6 +620,23 @@
                             android:text="@string/status_saves_loading"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
+                        <CheckBox
+                            android:id="@+id/chkAutoBackup"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:minHeight="40dp"
+                            android:text="@string/chk_auto_backup"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:id="@+id/txtAutoBackupStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="32dp"
+                            android:text="@string/auto_backup_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
                     </LinearLayout>
                     <!-- ===================== DEVICE ===================== -->
                     <LinearLayout
