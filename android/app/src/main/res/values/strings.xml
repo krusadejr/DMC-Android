@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DmC Recomp</string>
+    <string name="app_name">DmC Personal</string>
     <string name="launcher_title">DEVIL MAY CRY</string>
     <string name="launcher_tagline">ANDROID NATIVE PORT</string>
     <string name="cd_game_logo">Game logo from your DmC install</string>

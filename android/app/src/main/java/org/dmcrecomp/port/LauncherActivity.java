@@ -36,7 +36,10 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ImageView;
+import android.widget.FrameLayout;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -477,10 +480,17 @@ public class LauncherActivity extends Activity
         radioBtnFullscreen   = findViewById(R.id.radioBtnFullscreen);
         radioBtn16_9         = findViewById(R.id.radioBtn16_9);
         radioGroupAspectRatio.setOnCheckedChangeListener((group, checkedId) -> {
-            if (!suppressControlsUiEvents) {
+            if (!suppressControlsUiEvents && !suppressGraphicsUiEvents) {
                 savePreferences();
             }
         });
+        /* Re-letterbox when the window resizes (rotation, fold/unfold). */
+        ((View) vulkanSurfaceView.getParent()).addOnLayoutChangeListener(
+                (v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                    if (r - l != oldR - oldL || b - t != oldB - oldT) {
+                        v.post(this::applyAspectRatio);
+                    }
+                });
         View heroLogoFrame  = findViewById(R.id.heroLogoFrame);
         if (heroLogoFrame != null) {
             heroLogoFrame.setClipToOutline(true);
@@ -1065,6 +1075,33 @@ public class LauncherActivity extends Activity
         }
     }
 
+    private void applyAspectRatio() {
+        View root = (View) vulkanSurfaceView.getParent();
+        int rootW = root.getWidth();
+        int rootH = root.getHeight();
+        if (rootW <= 0 || rootH <= 0) return;
+        int viewW = ViewGroup.LayoutParams.MATCH_PARENT;
+        int viewH = ViewGroup.LayoutParams.MATCH_PARENT;
+        if (rootW > rootH) {
+            panelWidth  = rootW;
+            panelHeight = rootH;
+            if (getAspectRatio() == ASPECT_RATIO_16_9) {
+                if (rootW * 9 > rootH * 16) {
+                    panelWidth = (rootH * 16 / 9) & ~1;
+                } else {
+                    panelHeight = (rootW * 9 / 16) & ~1;
+                }
+                viewW = panelWidth;
+                viewH = panelHeight;
+            }
+        }
+        vulkanSurfaceView.setLayoutParams(
+                new FrameLayout.LayoutParams(viewW, viewH, android.view.Gravity.CENTER));
+        splashSurfaceView.setLayoutParams(
+                new FrameLayout.LayoutParams(viewW, viewH, android.view.Gravity.CENTER));
+        root.setBackgroundColor(viewW > 0 ? Color.BLACK : getColor(R.color.bg_root));
+    }
+
     private boolean hasFullStorageAccess() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return Environment.isExternalStorageManager();
@@ -1585,6 +1622,8 @@ public class LauncherActivity extends Activity
         touchGamepadOverlay.setExternalPaused(false);
         NativeEngineBridge.nativeSetEnginePaused(false);
 
+        applyAspectRatio();
+
         /* Match Android SurfaceHolder fixed buffer resolution to the selected preset
          * so DXVK Vulkan swapchain == D3D9 backbuffer (1:1 m_fsCopy) and Android's
          * hardware display compositor (MDP/SurfaceFlinger) scales fullscreen at 0 GPU cost. */
@@ -1594,7 +1633,7 @@ public class LauncherActivity extends Activity
         NativeEngineBridge.nativeSetGameLanguage(langCode);
         try {
             ConfigGenerator.writeMobileConfigs(
-                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, fovDegrees(), getAspectRatio());
+                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode, fovDegrees());
         } catch (IOException e) {
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;
