@@ -7,6 +7,15 @@
 
 ---
 
+## Personal Fork Changes
+
+- **`0.7.13-personal.1`** (`versionCode 49`, Java-only, native libraries unchanged from upstream `0.7.13`): the FPS pill became a
+  performance overlay (`PerformanceOverlay.java`) with Off/Minimal/Compact/Full modes, selectable in the launcher and the pause
+  menu. Saved `showFps` settings carry over (`true` -> Compact, `false` -> Off). Removed the outdated FOV slider document; the slider had
+  already been replaced by the wide camera switch. Not yet tested on a device.
+
+---
+
 ## 1. Executive Summary & Feasibility Assessment
 
 Static recompilation of **DmC: Devil May Cry** (`DMC-DevilMayCry.exe` + gameplay middleware DLLs) to native **AArch64 (`arm64-v8a`) Android** using `sp00nznet/pcrecomp` is **technically feasible at the binary/ISA level**, with substantially higher scope than 64-bit OpenGL single-binary ports (such as `SpaceEngine.exe`) because of five distinct architectural challenges: **x86-32 PE32 without `.pdata`**, **31.11 MB `.text` code bloated with UnrealEd**, **mixed-mode `/clr` PE entry point**, **multi-DLL closed-source `NTPhysX` 2.8.4 + `APEX` 1.1 + `NTJobCode`**, and **32-bit Direct3D 9 COM → 64-bit DXVK Native Vulkan marshaling**.

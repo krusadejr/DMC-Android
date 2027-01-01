@@ -398,6 +398,48 @@
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
+                    <!-- ===================== PERFORMANCE OVERLAY ===================== -->
+                    <LinearLayout
+                        style="@style/LauncherSection">
+                        <TextView
+                            style="@style/LauncherSectionTitle"
+                            android:text="@string/section_perf_overlay" />
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
+                            <TextView
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_perf_overlay" />
+                            <Spinner
+                                android:id="@+id/spnPerfOverlay"
+                                style="@style/LauncherSpinner" />
+                        </LinearLayout>
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/perf_overlay_modes_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/perf_overlay_legend"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
+                        <CheckBox
+                            android:id="@+id/chkPerfOverlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="40dp"
+                            android:text="@string/chk_perf_overlay"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chk_perf_overlay_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
+                    </LinearLayout>
                     <!-- ===================== PERSONAL TWEAKS ===================== -->
                     <LinearLayout
                         style="@style/LauncherSection">
@@ -419,14 +461,6 @@
                             android:text="@string/chk_wide_camera_hint"
                             android:textColor="@color/text_secondary"
                             android:textSize="10.5sp" />
-                        <CheckBox
-                            android:id="@+id/chkPerfOverlay"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="40dp"
-                            android:text="@string/chk_perf_overlay"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp" />
                         <LinearLayout
                             style="@style/LauncherFieldRow">
                             <TextView
@@ -727,7 +761,7 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <!-- Layer 4: Live Top-Right FPS Counter Pill (clear of top-left HP bar, RB/RT & Style Rank) -->
+    <!-- Layer 4: Performance overlay (text set by PerformanceOverlay.java) (clear of top-left HP bar, RB/RT & Style Rank) -->
     <TextView
         android:id="@+id/txtFpsCounter"
         android:layout_width="wrap_content"

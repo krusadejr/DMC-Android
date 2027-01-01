@@ -7,7 +7,6 @@
 /Binaries/
 /DevilGame/
 /Engine/
-/pulls-personal/
 *.exe
 *.dll
 *.pdb
@@ -22,6 +21,10 @@
 *.bmp
 *.ico
 /*.ini
+
+# --- Personal folders (signing key, mods, downloaded APKs) ------------
+/pulls-personal/
+/bekommen/
 
 # --- Code and data generated from the game binaries ------------------
 #  (lifted C translation units, dispatch tables, rebased DLLs, disassembly
@@ -80,9 +83,6 @@ desktop.ini
 
 # --- Local regeneration test checkout --------------------------------
 /tools/_regen_check/
-
-# --- Downloaded pre-built APK (personal testing) -----
-/pulls-personal/
 
 # --- Local-only launcher icon override (copyrighted key art) ---------
 /android/app/src/debug/res/

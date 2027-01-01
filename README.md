@@ -11,6 +11,61 @@ your phone's storage at runtime and never modifies it.
 
 ---
 
+## About this fork
+
+This is a personal fork of [sindufha/DMC-Android](https://github.com/sindufha/DMC-Android), based on its v0.7.13
+release. All of the recompilation work is theirs. This fork changes the Android app around it and installs next to
+the original as a separate app. The rest of this README is the original documentation.
+
+### What it adds
+
+| Feature | Where to find it |
+|---|---|
+| **Performance overlay** with Minimal, Compact and Full modes | Launcher, or in-game pause menu > *Camera & Opt* |
+| Developer graphics overlay (DXVK frame time graph, shader compiler) | Launcher > *Performance Overlay* |
+| Wide camera (zoomed-out view) | Launcher > *Personal Tweaks* |
+| 16:9 letterbox, useful on foldables | Launcher > *Personal Tweaks* |
+| Separate switches for motion blur, depth of field, bloom and shadows | Launcher > *Personal Tweaks* |
+| Turnip driver fixes for graphics glitches | Launcher > *Personal Tweaks* |
+| 40 FPS cap for 120 Hz screens | Launcher > *FPS Cap* |
+| Automatic save backup (last 10 versions) | Launcher > *Save Data* |
+
+### Performance overlay readings
+
+| Label | Meaning | Shown in |
+|---|---|---|
+| `FPS` / `ms` | Frames per second and average time per frame. Colour is relative to your FPS cap | All modes |
+| `BATT` | Battery charge and temperature (yellow from 40 °C, red from 45 °C) | Compact, Full |
+| `HEAT` | Android's own thermal state: normal, warm, hot, throttled, critical | Compact, Full |
+| `1MIN` | Average and lowest half-second FPS over the last minute of play | Full |
+| `PWR` | Power draw of the whole phone and a rough estimate of time left | Full |
+| `CPU` | Share of all cores used by the game, fastest core speed, temperature | Full |
+| `GPU` | Load and temperature | Full |
+| `RAM` | Memory used by the game and memory still free | Full |
+| `TIME` | Clock and time since the game started | Full |
+
+Readings that a phone does not let apps access are hidden. This is common for CPU/GPU temperature and GPU load.
+
+### Getting the app
+
+Every change pushed to GitHub builds a new APK automatically:
+
+1. Open the **Actions** tab of this repository and click the newest run with a green tick.
+2. Scroll down to **Artifacts** and download **app-debug-apk**. You must be signed in to GitHub.
+3. Unzip it, copy `app-debug.apk` to the phone and open it. It installs over the previous version and keeps your
+   saves and settings.
+
+To build again without changing anything, go to **Actions > Build APK > Run workflow**.
+
+### What the automatic build can and cannot change
+
+The build compiles the Android app (launcher, overlay, touch controls, settings) and takes the finished game engine,
+`libDmCRecomp.so`, from the original v0.7.13 release. Changes to `recomp/`, `shims/` or `android/app/src/main/cpp/`
+therefore have **no effect** on the APK until the engine is rebuilt from your own game files, as described in
+[Building from source](#building-from-source).
+
+---
+
 ## Screenshots
 
 Captured on a POCO F3 (Snapdragon 870) with the built-in FPS counter on.

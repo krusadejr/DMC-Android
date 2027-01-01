@@ -11,8 +11,8 @@ android {
         applicationId 'org.dmcrecomp.personal'
         minSdk 29
         targetSdk 34
-        versionCode 48
-        versionName '0.7.13'
+        versionCode 49
+        versionName '0.7.13-personal.1'
 
         ndk {
             abiFilters 'arm64-v8a'

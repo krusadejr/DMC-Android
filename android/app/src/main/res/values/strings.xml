@@ -105,8 +105,7 @@
     <string name="pause_vis_auto">Auto</string>
     <string name="pause_vis_show">Always Show</string>
     <string name="pause_vis_hide">Always Hide</string>
-    <string name="pause_opt_show_fps">Show FPS Counter</string>
-    <string name="pause_opt_show_fps_sub">Live frame rate &amp; frametime pill at top-right</string>
+    <string name="pause_opt_perf_overlay_sub">Live FPS, battery, heat and hardware readings at top-right</string>
 
     <string name="pause_game_section">QUICK GAME ACTIONS</string>
     <string name="pause_btn_game_start">Game Pause Menu (START)</string>
@@ -141,11 +140,28 @@
     <string name="pause_toast_reverted">Draft edits discarded</string>
     <string name="pause_toast_reset_all">All HUD controls reset to default</string>
 
+    <!-- Performance Overlay -->
+    <string name="section_perf_overlay">Performance Overlay</string>
+    <string name="label_perf_overlay">Show in game</string>
+    <string name="perf_mode_off">Off</string>
+    <string name="perf_mode_minimal">Minimal</string>
+    <string name="perf_mode_compact">Compact</string>
+    <string name="perf_mode_full">Full</string>
+    <string-array name="perf_overlay_modes">
+        <item>@string/perf_mode_off</item>
+        <item>@string/perf_mode_minimal</item>
+        <item>@string/perf_mode_compact</item>
+        <item>@string/perf_mode_full</item>
+    </string-array>
+    <string name="perf_overlay_modes_hint">Minimal: FPS and frame time.\nCompact: adds battery and heat.\nFull: adds 1-minute FPS, power draw, CPU, GPU, memory, clock and session time.\nYou can also change this in the in-game pause menu, under Camera &amp; Opt.</string>
+    <string name="perf_overlay_legend">\nWhat the readings mean:\n• FPS / ms: frames per second, and the average time per frame. Green is close to your FPS cap.\n• 1MIN: average and lowest FPS over the last minute of play.\n• BATT: charge and battery temperature. Yellow from 40°C, red from 45°C.\n• PWR: power the whole phone is using, and a rough estimate of play time left.\n• HEAT: normal, warm, hot, throttled or critical, as reported by Android. At 100% of limit the phone slows down heavily to cool off.\n• CPU: share of all cores used by the game, fastest core speed, and temperature.\n• GPU: load and temperature.\n• RAM: memory used by the game, and memory still free.\nReadings your phone blocks are hidden. CPU and GPU temperature and GPU load are often blocked.\n</string>
+    <string name="chk_perf_overlay">Developer graphics overlay (DXVK)</string>
+    <string name="chk_perf_overlay_hint">A second display at top-left with a frame time graph and a shader compiler indicator. Useful for finding stutter; leave it off for normal play. Applies the next time you press START.</string>
+
     <!-- Personal Tweaks Section -->
     <string name="section_personal_tweaks">Personal Tweaks</string>
     <string name="chk_wide_camera">Wide camera (zoomed-out FOV mod)</string>
     <string name="chk_wide_camera_hint">Also affects in-engine cutscenes. On a fresh install it applies from the second launch.</string>
-    <string name="chk_perf_overlay">Performance overlay (FPS, frame times, shader compiler)</string>
     <string name="chk_auto_backup">Back up saves automatically</string>
     <string name="auto_backup_hint">Keeps the last 10 versions in Documents/DmC Personal Saves. Restore with Import saves.</string>
     <string name="auto_backup_done">Backed up to Documents/DmC Personal Saves/%1$s</string>

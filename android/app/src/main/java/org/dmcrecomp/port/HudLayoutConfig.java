@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * Persistent HUD layout configuration for TouchGamepadOverlayView.
  *
- * Stores global HUD scale/opacity, snap-to-grid, FPS counter visibility,
+ * Stores global HUD scale/opacity, snap-to-grid, performance overlay mode,
  * touch HUD visibility mode, HUD layout mode override, and per-control
  * normalized position / scale / opacity / visibility overrides as JSON in
  * SharedPreferences ("dmc_recomp_hud_layout_v1").
@@ -86,7 +86,7 @@ public final class HudLayoutConfig {
     public float   globalScale           = 1.0f;  /* 0.60f..1.60f */
     public float   globalOpacity         = 1.0f;  /* 0.15f..1.00f */
     public boolean snapToGrid            = false;
-    public boolean showFps               = true;
+    public int     perfOverlayMode       = PerformanceOverlay.MODE_COMPACT;
     public boolean hideUnacquiredWeapons = false;
     public boolean classicXboxCombat     = false;
     public int     touchVisibility       = VIS_AUTO;
@@ -157,7 +157,10 @@ public final class HudLayoutConfig {
                 cfg.globalOpacity = clampOpacity((float) root.optDouble("globalOpacity", 1.0));
             }
             cfg.snapToGrid = root.optBoolean("snapToGrid", false);
-            cfg.showFps = root.optBoolean("showFps", true);
+            /* Layouts saved before the overlay had modes only stored "showFps" on/off. */
+            cfg.perfOverlayMode = PerformanceOverlay.sanitizeMode(root.optInt("perfOverlayMode",
+                    root.optBoolean("showFps", true)
+                            ? PerformanceOverlay.MODE_COMPACT : PerformanceOverlay.MODE_OFF));
             cfg.hideUnacquiredWeapons = root.optBoolean("hideUnacquiredWeapons", false);
             cfg.classicXboxCombat = root.optBoolean("classicXboxCombat", false);
             cfg.touchVisibility = sanitizeVisibility(root.optInt("touchVisibility", VIS_AUTO));
@@ -214,7 +217,7 @@ public final class HudLayoutConfig {
             root.put("globalScale", (double) globalScale);
             root.put("globalOpacity", (double) globalOpacity);
             root.put("snapToGrid", snapToGrid);
-            root.put("showFps", showFps);
+            root.put("perfOverlayMode", perfOverlayMode);
             root.put("hideUnacquiredWeapons", hideUnacquiredWeapons);
             root.put("classicXboxCombat", classicXboxCombat);
             root.put("touchVisibility", touchVisibility);
@@ -264,7 +267,7 @@ public final class HudLayoutConfig {
         c.globalScale = clampGlobalScale(this.globalScale);
         c.globalOpacity = clampOpacity(this.globalOpacity);
         c.snapToGrid = this.snapToGrid;
-        c.showFps = this.showFps;
+        c.perfOverlayMode = this.perfOverlayMode;
         c.hideUnacquiredWeapons = this.hideUnacquiredWeapons;
         c.classicXboxCombat = this.classicXboxCombat;
         c.touchVisibility = sanitizeVisibility(this.touchVisibility);

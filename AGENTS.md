@@ -1,5 +1,12 @@
 # AGENTS.md — DmC: Devil May Cry Static Recompilation & Android ARM64 Native Port
 
+> **Personal fork note (read first)**: this repository is a fork of `sindufha/DMC-Android` v0.7.13. Paths such as
+> `d:\DmC-Devil-May-Cry-SteamRIP.com\` and `D:\AndroidTools\` below belong to the original author's PC and do not exist
+> here. This fork has no local toolchain: APKs are built by `.github/workflows/build-apk.yml`, which compiles only the
+> Java app and packages the prebuilt native libraries from the upstream v0.7.13 release. Edits to C/C++ code have no
+> effect on that APK. `pulls-personal/` holds the signing key and must never be committed. See "About this fork" in
+> `README.md`.
+
 > **Purpose**: Strict operational instructions, architectural invariants, and workflow guardrails for AI coding agents working in `d:\DmC-Devil-May-Cry-SteamRIP.com\DmC Devil May Cry\`.  
 > **Single Focus Rule**: Every action in this workspace is focused **exclusively** on statically recompiling **DmC: Devil May Cry (PC Win32)** into a native **`arm64-v8a` Android Landscape APK** using `sp00nznet/pcrecomp` (`lift32_cpu`) + **DXVK Native (Vulkan)**. Do not deviate into x86 emulators, Wine/Box64 wrappers, UnrealEd porting, or unrelated refactoring.
 

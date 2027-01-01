@@ -158,40 +158,8 @@ public class LauncherActivity extends Activity
     private HudLayoutConfig hudLayoutConfig;
     private CustomPauseMenuController pauseMenuController;
 
-    private final Handler fpsHandler = new Handler(Looper.getMainLooper());
-    private long lastFpsSampleMs = 0L;
-    private long lastFpsPresents = 0L;
-    private boolean fpsPolling = false;
-    private final Runnable fpsPollRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (!fpsPolling || !gameplayActive) {
-                return;
-            }
-            long nowMs = SystemClock.elapsedRealtime();
-            long nowPresents = NativeEngineBridge.nativeGetPresentCount();
-            if (lastFpsSampleMs > 0L && nowMs > lastFpsSampleMs) {
-                long dtMs = nowMs - lastFpsSampleMs;
-                long df = Math.max(0L, nowPresents - lastFpsPresents);
-                double fps = (df * 1000.0) / (double) dtMs;
-                int fpsRounded = (int) Math.round(fps);
-                String text = (fps >= 0.5)
-                        ? String.format(Locale.US, "%d FPS · %.1f ms", fpsRounded, 1000.0 / fps)
-                        : "0 FPS";
-                txtFpsCounter.setText(text);
-                if (fps >= 50.0) {
-                    txtFpsCounter.setTextColor(Color.parseColor("#4ADE80"));
-                } else if (fps >= 30.0) {
-                    txtFpsCounter.setTextColor(Color.parseColor("#FACC15"));
-                } else {
-                    txtFpsCounter.setTextColor(Color.parseColor("#F87171"));
-                }
-            }
-            lastFpsSampleMs = nowMs;
-            lastFpsPresents = nowPresents;
-            fpsHandler.postDelayed(this, 500L);
-        }
-    };
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private PerformanceOverlay perfOverlay;
 
     private View storageBanner;
     private Button btnGrantStorage;
@@ -222,6 +190,7 @@ public class LauncherActivity extends Activity
     private TextView txtCameraSensValue;
     private CheckBox chkWideCamera;
     private CheckBox chkPerfOverlay;
+    private Spinner spnPerfOverlay;
     private Spinner spnDriverTweak;
     private Spinner[] spnEffects;
     private CheckBox chkAutoBackup;
@@ -275,7 +244,7 @@ public class LauncherActivity extends Activity
         gamepadMapper.setListener(this);
         inputManager = (InputManager) getSystemService(INPUT_SERVICE);
         if (inputManager != null) {
-            inputManager.registerInputDeviceListener(inputDeviceListener, fpsHandler);
+            inputManager.registerInputDeviceListener(inputDeviceListener, uiHandler);
         }
 
         initViews();
@@ -323,6 +292,7 @@ public class LauncherActivity extends Activity
             inputManager.unregisterInputDeviceListener(inputDeviceListener);
         }
         stopFpsOverlay(true);
+        perfOverlay.release();
         if (pauseMenuController != null) {
             pauseMenuController.release();
         }
@@ -401,6 +371,7 @@ public class LauncherActivity extends Activity
         launcherContainer   = findViewById(R.id.launcherContainer);
         touchGamepadOverlay = findViewById(R.id.touchGamepadOverlay);
         txtFpsCounter       = findViewById(R.id.txtFpsCounter);
+        perfOverlay         = new PerformanceOverlay(txtFpsCounter);
 
         storageBanner       = findViewById(R.id.storageBanner);
         btnGrantStorage     = findViewById(R.id.btnGrantStorage);
@@ -482,6 +453,25 @@ public class LauncherActivity extends Activity
         });
         chkPerfOverlay.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!suppressControlsUiEvents && !suppressGraphicsUiEvents) savePreferences();
+        });
+        spnPerfOverlay      = findViewById(R.id.spnPerfOverlay);
+        ArrayAdapter<CharSequence> overlayAdapter = ArrayAdapter.createFromResource(
+                this, R.array.perf_overlay_modes, R.layout.item_spinner_compact);
+        overlayAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spnPerfOverlay.setAdapter(overlayAdapter);
+        spnPerfOverlay.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                /* Also fires after setSelection(), so only a real change is saved. */
+                if (hudLayoutConfig == null || hudLayoutConfig.perfOverlayMode == position) return;
+                hudLayoutConfig.perfOverlayMode = position;
+                hudLayoutConfig.save(LauncherActivity.this);
+                if (pauseMenuController != null) {
+                    pauseMenuController.setHudLayoutConfig(hudLayoutConfig);
+                }
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
         spnDriverTweak      = findViewById(R.id.spnDriverTweak);
         ArrayAdapter<String> tweakAdapter =
@@ -661,6 +651,7 @@ public class LauncherActivity extends Activity
 
     private void initCustomPauseAndHudConfig() {
         hudLayoutConfig = HudLayoutConfig.load(this);
+        spnPerfOverlay.setSelection(hudLayoutConfig.perfOverlayMode, false);
         suppressControlsUiEvents = true;
         if (chkClassicXboxControls != null) {
             chkClassicXboxControls.setChecked(hudLayoutConfig.classicXboxCombat);
@@ -730,7 +721,7 @@ public class LauncherActivity extends Activity
                         savePreferences();
 
                         updateTouchOverlayVisibility();
-                        if (gameplayActive && hudLayoutConfig.showFps) {
+                        if (gameplayActive && isPerfOverlayEnabled()) {
                             startFpsOverlay();
                         } else {
                             stopFpsOverlay(true);
@@ -750,7 +741,7 @@ public class LauncherActivity extends Activity
                         if (txtFpsCounter != null) {
                             if (inEditMode) {
                                 txtFpsCounter.setVisibility(View.GONE);
-                            } else if (gameplayActive && hudLayoutConfig != null && hudLayoutConfig.showFps) {
+                            } else if (gameplayActive && isPerfOverlayEnabled()) {
                                 txtFpsCounter.setVisibility(View.VISIBLE);
                             }
                         }
@@ -761,6 +752,8 @@ public class LauncherActivity extends Activity
                     public void onHudConfigChanged(HudLayoutConfig config) {
                         if (config != null) {
                             hudLayoutConfig = config;
+                            perfOverlay.setMode(config.perfOverlayMode);
+                            spnPerfOverlay.setSelection(config.perfOverlayMode, false);
                             suppressControlsUiEvents = true;
                             if (chkClassicXboxControls != null) {
                                 chkClassicXboxControls.setChecked(config.classicXboxCombat);
@@ -778,10 +771,9 @@ public class LauncherActivity extends Activity
                                 if (txtFpsCounter != null) {
                                     updateFpsPillPosition();
                                     txtFpsCounter.setVisibility(
-                                            (hudLayoutConfig != null && hudLayoutConfig.showFps)
-                                                    ? View.VISIBLE : View.GONE);
+                                            isPerfOverlayEnabled() ? View.VISIBLE : View.GONE);
                                 }
-                            } else if (hudLayoutConfig != null && hudLayoutConfig.showFps) {
+                            } else if (isPerfOverlayEnabled()) {
                                 startFpsOverlay();
                             } else {
                                 stopFpsOverlay(true);
@@ -1685,18 +1677,18 @@ public class LauncherActivity extends Activity
                 if (landscape || SystemClock.uptimeMillis() >= deadline) {
                     pendingLandscapeLaunch = null;
                     /* Short settle so surfaceChanged() for the rotation lands first. */
-                    fpsHandler.postDelayed(action, landscape ? 150L : 0L);
+                    uiHandler.postDelayed(action, landscape ? 150L : 0L);
                 } else {
-                    fpsHandler.postDelayed(this, 50L);
+                    uiHandler.postDelayed(this, 50L);
                 }
             }
         };
-        fpsHandler.post(pendingLandscapeLaunch);
+        uiHandler.post(pendingLandscapeLaunch);
     }
 
     private void cancelPendingLandscapeLaunch() {
         if (pendingLandscapeLaunch != null) {
-            fpsHandler.removeCallbacks(pendingLandscapeLaunch);
+            uiHandler.removeCallbacks(pendingLandscapeLaunch);
             pendingLandscapeLaunch = null;
         }
     }
@@ -1712,6 +1704,7 @@ public class LauncherActivity extends Activity
         boolean perfBoost = isPerformanceBoostEffective(preset);
         int fpsIdx  = Math.max(0, Math.min(FPS_CAP_VALUES.length - 1, spnFpsCap.getSelectedItemPosition()));
         int fpsCap  = FPS_CAP_VALUES[fpsIdx];
+        perfOverlay.setTargetFps(fpsCap);
         boolean skipMovies   = chkSkipMovies.isChecked();
         boolean toggleStance = chkToggleStances.isChecked();
 
@@ -1790,30 +1783,31 @@ public class LauncherActivity extends Activity
         }
     }
 
+    private boolean isPerfOverlayEnabled() {
+        return hudLayoutConfig != null
+                && hudLayoutConfig.perfOverlayMode != PerformanceOverlay.MODE_OFF;
+    }
+
     private void startFpsOverlay() {
         if (txtFpsCounter == null) return;
-        if (hudLayoutConfig != null && !hudLayoutConfig.showFps) {
+        if (!isPerfOverlayEnabled()) {
             stopFpsOverlay(true);
             return;
         }
+        perfOverlay.setMode(hudLayoutConfig.perfOverlayMode);
         updateFpsPillPosition();
         if (pauseMenuController != null && pauseMenuController.isOpen()) {
             txtFpsCounter.setVisibility(pauseMenuController.isInEditMode() ? View.GONE : View.VISIBLE);
             return;
         }
         txtFpsCounter.setVisibility(View.VISIBLE);
-        if (!fpsPolling) {
-            fpsPolling = true;
-            lastFpsSampleMs = SystemClock.elapsedRealtime();
-            lastFpsPresents = NativeEngineBridge.nativeGetPresentCount();
-            fpsHandler.removeCallbacks(fpsPollRunnable);
-            fpsHandler.postDelayed(fpsPollRunnable, 500L);
-        }
+        perfOverlay.start();
     }
 
     private void stopFpsOverlay(boolean hideView) {
-        fpsPolling = false;
-        fpsHandler.removeCallbacks(fpsPollRunnable);
+        if (perfOverlay != null) {
+            perfOverlay.stop();
+        }
         if (hideView && txtFpsCounter != null) {
             txtFpsCounter.setVisibility(View.GONE);
         }

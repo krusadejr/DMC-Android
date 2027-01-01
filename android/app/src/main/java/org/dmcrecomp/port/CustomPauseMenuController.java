@@ -107,7 +107,8 @@ public final class CustomPauseMenuController
     private final TextView btnVisAuto;
     private final TextView btnVisShow;
     private final TextView btnVisHide;
-    private final Switch swPauseShowFps;
+    /** Indexed by PerformanceOverlay.MODE_*. */
+    private final TextView[] btnPerfModes;
 
     /* Tab 2: Game Actions */
     private final View btnActionGameStart;
@@ -223,7 +224,12 @@ public final class CustomPauseMenuController
         btnVisAuto             = rootView.findViewById(R.id.btnVisAuto);
         btnVisShow             = rootView.findViewById(R.id.btnVisShow);
         btnVisHide             = rootView.findViewById(R.id.btnVisHide);
-        swPauseShowFps         = rootView.findViewById(R.id.swPauseShowFps);
+        btnPerfModes           = new TextView[] {
+                rootView.findViewById(R.id.btnPerfOff),
+                rootView.findViewById(R.id.btnPerfMinimal),
+                rootView.findViewById(R.id.btnPerfCompact),
+                rootView.findViewById(R.id.btnPerfFull)
+        };
 
         btnActionGameStart     = rootView.findViewById(R.id.btnActionGameStart);
         btnActionGameBack      = rootView.findViewById(R.id.btnActionGameBack);
@@ -567,12 +573,10 @@ public final class CustomPauseMenuController
         btnVisShow.setOnClickListener(v -> applyTouchVisibility(HudLayoutConfig.VIS_ALWAYS_SHOW));
         btnVisHide.setOnClickListener(v -> applyTouchVisibility(HudLayoutConfig.VIS_ALWAYS_HIDE));
 
-        swPauseShowFps.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (suppressUiEvents) return;
-            liveConfig.showFps = isChecked;
-            liveConfig.save(activity);
-            hostCallbacks.onHudConfigChanged(liveConfig);
-        });
+        for (int i = 0; i < btnPerfModes.length; i++) {
+            final int mode = i;
+            btnPerfModes[i].setOnClickListener(v -> applyPerfOverlayMode(mode));
+        }
 
         /* Tab 2: Quick Game Actions */
         btnActionGameStart.setOnClickListener(v -> resumeGame(GamepadInputMapper.XINPUT_START));
@@ -613,6 +617,13 @@ public final class CustomPauseMenuController
         liveConfig.touchVisibility = vis;
         liveConfig.save(activity);
         updateTouchVisPills();
+        hostCallbacks.onHudConfigChanged(liveConfig);
+    }
+
+    private void applyPerfOverlayMode(int mode) {
+        liveConfig.perfOverlayMode = mode;
+        liveConfig.save(activity);
+        updatePerfModePills();
         hostCallbacks.onHudConfigChanged(liveConfig);
     }
 
@@ -658,12 +669,12 @@ public final class CustomPauseMenuController
         txtPauseDetectedStage.setText(activity.getString(
                 R.string.pause_opt_detected_stage_fmt,
                 TouchGamepadOverlayView.formatStageLabel(stage)));
-        swPauseShowFps.setChecked(liveConfig.showFps);
 
         updateFightStylePills();
         updateSidebarLayoutPills();
         updateHudModePills();
         updateTouchVisPills();
+        updatePerfModePills();
 
         suppressUiEvents = false;
     }
@@ -692,6 +703,13 @@ public final class CustomPauseMenuController
         stylePill(btnVisAuto, vis == HudLayoutConfig.VIS_AUTO,        R.drawable.bg_pause_pill_active_angel);
         stylePill(btnVisShow, vis == HudLayoutConfig.VIS_ALWAYS_SHOW, R.drawable.bg_pause_pill_active_ok);
         stylePill(btnVisHide, vis == HudLayoutConfig.VIS_ALWAYS_HIDE, R.drawable.bg_pause_pill_active_crimson);
+    }
+
+    private void updatePerfModePills() {
+        for (int i = 0; i < btnPerfModes.length; i++) {
+            stylePill(btnPerfModes[i], i == liveConfig.perfOverlayMode, i == PerformanceOverlay.MODE_OFF
+                    ? R.drawable.bg_pause_pill_active_crimson : R.drawable.bg_pause_pill_active_ok);
+        }
     }
 
     private void stylePill(TextView pill, boolean active, int activeDrawableRes) {
