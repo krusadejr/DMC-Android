@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.graphics.RectF;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
@@ -17,6 +18,9 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.io.BufferedReader;
@@ -90,6 +94,10 @@ final class PerformanceOverlay {
     private long     lastPresents;
     private long     sessionStartMs;
     private Snapshot snapshot;
+    private float    scale = 1.0f;
+    private float    normX = Float.NaN; /* NaN = default place, see applyLayout() */
+    private float    normY = Float.NaN;
+    private Runnable onBoundsChanged;
     private final ArrayDeque<Double> fpsHistory = new ArrayDeque<>();
 
     private HandlerThread    workerThread;
@@ -135,6 +143,8 @@ final class PerformanceOverlay {
     PerformanceOverlay(TextView view) {
         this.view = view;
         this.context = view.getContext().getApplicationContext();
+        /* The panel grows and shrinks with its text, so keep it anchored after every layout. */
+        view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> position());
     }
 
     static int sanitizeMode(int mode) {
@@ -151,9 +161,84 @@ final class PerformanceOverlay {
         newMode = sanitizeMode(newMode);
         if (newMode == mode) return;
         mode = newMode;
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, mode == MODE_FULL ? 10.0f : 11.0f);
+        updateTextSize();
         scheduleSystemSampling();
         render();
+    }
+
+    /* ------------------------------ Place, size and opacity (UI thread) ------------------ */
+
+    /**
+     * Applies the place, size and opacity chosen in the on-screen HUD editor.
+     *
+     * A custom place is stored as a share of the free space around the panel: 0 is the left or
+     * top edge, 1 the right or bottom edge. That keeps the panel fully on screen in every mode
+     * and on every screen, including both screens of a foldable.
+     */
+    void applyLayout(HudLayoutConfig config) {
+        HudLayoutConfig.ControlOverride custom =
+                config == null ? null : config.get(HudLayoutConfig.KEY_PERF_OVERLAY);
+        scale = custom == null ? 1.0f : HudLayoutConfig.clampControlScale(custom.scale);
+        view.setAlpha(custom == null ? 1.0f : HudLayoutConfig.clampOpacity(custom.opacity));
+        boolean placed = custom != null && custom.hasCustomPos();
+        normX = placed ? custom.normX : Float.NaN;
+        normY = placed ? custom.normY : Float.NaN;
+        updateTextSize();
+
+        float density = view.getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+        int gravity = Gravity.TOP | (placed ? Gravity.START : Gravity.END);
+        int top = placed ? 0 : Math.round(14.0f * density);
+        int end = placed ? 0 : Math.round(154.0f * density);
+        if (lp.gravity != gravity || lp.topMargin != top || lp.getMarginEnd() != end) {
+            lp.gravity = gravity;
+            lp.topMargin = top;
+            lp.setMarginEnd(end);
+            view.setLayoutParams(lp);
+        }
+        position();
+    }
+
+    private void updateTextSize() {
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, (mode == MODE_FULL ? 10.0f : 11.0f) * scale);
+    }
+
+    private void position() {
+        boolean placed = known(normX) && known(normY);
+        view.setTranslationX(placed ? normX * freeWidth() : 0.0f);
+        view.setTranslationY(placed ? normY * freeHeight() : 0.0f);
+        if (onBoundsChanged != null) onBoundsChanged.run();
+    }
+
+    private float freeWidth() {
+        return Math.max(0, ((View) view.getParent()).getWidth() - view.getWidth());
+    }
+
+    private float freeHeight() {
+        return Math.max(0, ((View) view.getParent()).getHeight() - view.getHeight());
+    }
+
+    void setOnBoundsChanged(Runnable listener) {
+        onBoundsChanged = listener;
+    }
+
+    boolean isShown() {
+        return mode != MODE_OFF && view.getVisibility() == View.VISIBLE;
+    }
+
+    void getBounds(RectF out) {
+        out.set(view.getX(), view.getY(), view.getX() + view.getWidth(), view.getY() + view.getHeight());
+    }
+
+    /** Converts a wanted panel center into the stored horizontal / vertical position. */
+    float normXForCenter(float centerX) {
+        float free = freeWidth();
+        return free > 0.0f ? (centerX - view.getWidth() * 0.5f) / free : 0.5f;
+    }
+
+    float normYForCenter(float centerY) {
+        float free = freeHeight();
+        return free > 0.0f ? (centerY - view.getHeight() * 0.5f) / free : 0.5f;
     }
 
     void start() {

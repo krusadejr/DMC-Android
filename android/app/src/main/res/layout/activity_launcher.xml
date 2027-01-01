@@ -610,6 +610,42 @@
                                 android:text="@string/dlc_gold" />
                         </LinearLayout>
                     </LinearLayout>
+                    <!-- ===================== MODS ===================== -->
+                    <LinearLayout
+                        style="@style/LauncherSection">
+                        <TextView
+                            style="@style/LauncherSectionTitle"
+                            android:text="@string/section_mods" />
+                        <LinearLayout
+                            android:id="@+id/modList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                        <Button
+                            android:id="@+id/btnAddMod"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_button_secondary"
+                            android:text="@string/btn_add_mod"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/txtModStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="@string/mods_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
+                    </LinearLayout>
                     <!-- ===================== SAVE DATA ===================== -->
                     <LinearLayout
                         style="@style/LauncherSection">

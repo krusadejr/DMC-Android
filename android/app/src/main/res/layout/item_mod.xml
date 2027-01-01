@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <!-- Rows are rebuilt from disk, so view state must not be restored by id. -->
+    <CheckBox
+        android:id="@+id/chkModEnabled"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="44dp"
+        android:saveEnabled="false"
+        android:textColor="@color/text_primary"
+        android:textSize="12sp" />
+    <Button
+        android:id="@+id/btnRemoveMod"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/bg_button_secondary"
+        android:text="@string/mod_remove"
+        android:textAllCaps="false"
+        android:textColor="@color/text_primary"
+        android:textSize="11sp" />
+</LinearLayout>

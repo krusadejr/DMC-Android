@@ -22,6 +22,8 @@ the original as a separate app. The rest of this README is the original document
 | Feature | Where to find it |
 |---|---|
 | **Performance overlay** with Minimal, Compact and Full modes | Launcher, or in-game pause menu > *Camera & Opt* |
+| Move, resize and fade the overlay | In-game pause menu > *HUD & Controls* > *Customize Controls On Screen* |
+| **Mods** that replace game files, without changing the game folder | Launcher > *Mods* |
 | Developer graphics overlay (DXVK frame time graph, shader compiler) | Launcher > *Performance Overlay* |
 | Wide camera (zoomed-out view) | Launcher > *Personal Tweaks* |
 | 16:9 letterbox, useful on foldables | Launcher > *Personal Tweaks* |
@@ -46,13 +48,25 @@ the original as a separate app. The rest of this README is the original document
 
 Readings that a phone does not let apps access are hidden. This is common for CPU/GPU temperature and GPU load.
 
+### Installing mods
+
+1. Copy the mod to the phone as a `.zip`. Unpack `.rar` or `.7z` downloads on a PC first and zip the contents.
+2. In the launcher, open **Mods**, tap **Add Mod** and choose the zip. Keep its box ticked and press **START**.
+3. To go back to the original, untick or remove the mod.
+
+The app keeps its own copy of the mod and gives it to the game in place of the original file, so your game folder
+is never changed. It understands zips that contain `DevilGame`, `CookedPCConsole`, `Published`, a `DLC...` folder, or
+loose `.upk` files. If a download includes both modded and original files, zip only the modded ones. Programs
+(`.exe`, `.dll`), main settings (`.ini` in `Config`) and Texmod (`.tpf`) mods are not supported.
+
 ### Getting the app
 
 Every change pushed to GitHub builds a new APK automatically:
 
 1. Open the **Actions** tab of this repository and click the newest run with a green tick.
-2. Scroll down to **Artifacts** and download **app-debug-apk**. You must be signed in to GitHub.
-3. Unzip it, copy `app-debug.apk` to the phone and open it. It installs over the previous version and keeps your
+2. Scroll down to **Artifacts** and download the file named after the version and build
+   time, such as `DmC-0.7.13-personal.2_2027-01-01_11-30`. You must be signed in to GitHub.
+3. Unzip it, copy the `.apk` to the phone and open it. It installs over the previous version and keeps your
    saves and settings.
 
 To build again without changing anything, go to **Actions > Build APK > Run workflow**.

@@ -36,6 +36,7 @@ public final class HudLayoutConfig {
     public static final String KEY_BACK         = "back";
     public static final String KEY_STICK        = "stick";
     public static final String KEY_MODE_CHIP    = "mode_chip";
+    public static final String KEY_PERF_OVERLAY = "perf_overlay";
 
     /* Shared clamp constants */
     public static final float MIN_NORM_X       = 0.02f;

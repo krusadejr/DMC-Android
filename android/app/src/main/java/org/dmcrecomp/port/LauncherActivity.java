@@ -103,6 +103,7 @@ public class LauncherActivity extends Activity
     private static final int REQ_PICK_DRIVER_ZIP  = 2004;
     private static final int REQ_EXPORT_SAVES     = 2005;
     private static final int REQ_IMPORT_SAVES     = 2006;
+    private static final int REQ_PICK_MOD_ZIP     = 2007;
 
     /* Spinner order (low -> high resolution), preserving canonical preset IDs
      * (0=720p, 1=900p, 2=1080p, 3=540p) for SharedPreferences and JNI/C parity. */
@@ -160,6 +161,7 @@ public class LauncherActivity extends Activity
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private PerformanceOverlay perfOverlay;
+    private ModsSection modsSection;
 
     private View storageBanner;
     private Button btnGrantStorage;
@@ -216,6 +218,7 @@ public class LauncherActivity extends Activity
     private String selectedDriverId = VulkanDriverManager.ID_BUNDLED_TURNIP;
     private boolean driverImportBusy = false;
     private boolean saveTransferBusy = false;
+    private boolean modsBusy = false;
     private boolean hasExportableSaves = false;
     private boolean suppressDriverSpinnerEvent = false;
     private boolean savedPerfBoostPref = false;
@@ -255,6 +258,7 @@ public class LauncherActivity extends Activity
         gamepadMapper.detectConnectedGamepads();
         updateGamepadStatusLabel();
         refreshStartButtonState();
+        modsSection.refresh();
     }
 
     @Override
@@ -372,6 +376,7 @@ public class LauncherActivity extends Activity
         touchGamepadOverlay = findViewById(R.id.touchGamepadOverlay);
         txtFpsCounter       = findViewById(R.id.txtFpsCounter);
         perfOverlay         = new PerformanceOverlay(txtFpsCounter);
+        touchGamepadOverlay.setPerfPanel(perfOverlay);
 
         storageBanner       = findViewById(R.id.storageBanner);
         btnGrantStorage     = findViewById(R.id.btnGrantStorage);
@@ -645,6 +650,24 @@ public class LauncherActivity extends Activity
         }
         btnStart.setOnClickListener(v -> startEngineLaunch());
 
+        modsSection = new ModsSection(this, ioExecutor, new ModsSection.Host() {
+            @Override
+            public File getGameDir() {
+                return gameDirValid && selectedGameDir != null ? new File(selectedGameDir) : null;
+            }
+
+            @Override
+            public void openModPicker() {
+                openZipPicker(REQ_PICK_MOD_ZIP);
+            }
+
+            @Override
+            public void onModsBusyChanged(boolean busy) {
+                modsBusy = busy;
+                refreshStartButtonState();
+            }
+        });
+
         initCustomPauseAndHudConfig();
         refreshSaveStatusAsync(null, false);
     }
@@ -739,9 +762,8 @@ public class LauncherActivity extends Activity
                     public void onEditModeChanged(boolean inEditMode) {
                         updateTouchOverlayVisibility();
                         if (txtFpsCounter != null) {
-                            if (inEditMode) {
-                                txtFpsCounter.setVisibility(View.GONE);
-                            } else if (gameplayActive && isPerfOverlayEnabled()) {
+                            /* Stays visible in the editor so it can be dragged and resized. */
+                            if (gameplayActive && isPerfOverlayEnabled()) {
                                 txtFpsCounter.setVisibility(View.VISIBLE);
                             }
                         }
@@ -1232,13 +1254,17 @@ public class LauncherActivity extends Activity
     }
 
     private void openDriverZipPicker() {
+        openZipPicker(REQ_PICK_DRIVER_ZIP);
+    }
+
+    private void openZipPicker(int requestCode) {
         if (launchBusy || driverImportBusy || saveTransferBusy) return;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivityForResult(intent, REQ_PICK_DRIVER_ZIP);
+        startActivityForResult(intent, requestCode);
     }
 
     private void openSaveExportPicker() {
@@ -1251,13 +1277,7 @@ public class LauncherActivity extends Activity
     }
 
     private void openSaveImportPicker() {
-        if (launchBusy || driverImportBusy || saveTransferBusy) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivityForResult(intent, REQ_IMPORT_SAVES);
+        openZipPicker(REQ_IMPORT_SAVES);
     }
 
     private void refreshSaveStatusAsync(final String overrideMessage, final boolean isError) {
@@ -1535,6 +1555,11 @@ public class LauncherActivity extends Activity
             if (!uris.isEmpty()) {
                 importSavesAsync(uris);
             }
+        } else if (requestCode == REQ_PICK_MOD_ZIP && resultCode == RESULT_OK && data != null) {
+            List<Uri> uris = extractUrisFromIntent(data);
+            if (!uris.isEmpty()) {
+                modsSection.importMods(uris);
+            }
         }
     }
 
@@ -1614,6 +1639,7 @@ public class LauncherActivity extends Activity
                 loadGameLogoAsync(dirPath);
             }
             refreshStartButtonState();
+            modsSection.refresh();
         });
     }
 
@@ -1626,7 +1652,7 @@ public class LauncherActivity extends Activity
     }
 
     private void refreshStartButtonState() {
-        boolean busy = launchBusy || driverImportBusy || saveTransferBusy;
+        boolean busy = launchBusy || driverImportBusy || saveTransferBusy || modsBusy;
         btnStart.setEnabled(gameDirValid && !busy);
         btnSelectGameDir.setEnabled(!busy);
         spnGraphicsPreset.setEnabled(!busy);
@@ -1744,6 +1770,12 @@ public class LauncherActivity extends Activity
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;
         }
+        try {
+            modsSection.applyForLaunch();
+        } catch (IOException e) {
+            onEngineError("Could not prepare mods: " + e.getMessage());
+            return;
+        }
 
         btnStart.setText(R.string.status_starting);
         launchProgress.setProgress(5);
@@ -1771,16 +1803,8 @@ public class LauncherActivity extends Activity
     }
 
     private void updateFpsPillPosition() {
-        if (txtFpsCounter == null) return;
-        ViewGroup.LayoutParams rawLp = txtFpsCounter.getLayoutParams();
-        if (rawLp instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawLp;
-            float density = getResources().getDisplayMetrics().density;
-            int leftDp = shouldShowTouchOverlay() ? 148 : 42;
-            lp.setMarginStart(Math.round(leftDp * density));
-            lp.topMargin = Math.round(14 * density);
-            txtFpsCounter.setLayoutParams(lp);
-        }
+        /* The touch HUD holds the draft layout while the on-screen editor is open. */
+        perfOverlay.applyLayout(touchGamepadOverlay.getHudLayoutConfig());
     }
 
     private boolean isPerfOverlayEnabled() {
@@ -1797,7 +1821,7 @@ public class LauncherActivity extends Activity
         perfOverlay.setMode(hudLayoutConfig.perfOverlayMode);
         updateFpsPillPosition();
         if (pauseMenuController != null && pauseMenuController.isOpen()) {
-            txtFpsCounter.setVisibility(pauseMenuController.isInEditMode() ? View.GONE : View.VISIBLE);
+            txtFpsCounter.setVisibility(View.VISIBLE);
             return;
         }
         txtFpsCounter.setVisibility(View.VISIBLE);

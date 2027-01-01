@@ -564,7 +564,7 @@ public final class SaveDataManager {
         return clean;
     }
 
-    private static String queryDisplayName(Context context, Uri uri) {
+    static String queryDisplayName(Context context, Uri uri) {
         String fallback = "save_file";
         try (Cursor c = context.getContentResolver().query(
                 uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {

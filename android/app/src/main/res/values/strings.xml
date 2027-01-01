@@ -105,7 +105,7 @@
     <string name="pause_vis_auto">Auto</string>
     <string name="pause_vis_show">Always Show</string>
     <string name="pause_vis_hide">Always Hide</string>
-    <string name="pause_opt_perf_overlay_sub">Live FPS, battery, heat and hardware readings at top-right</string>
+    <string name="pause_opt_perf_overlay_sub">Live FPS, battery, heat and hardware readings. Move, resize or fade it with Customize Controls On Screen.</string>
 
     <string name="pause_game_section">QUICK GAME ACTIONS</string>
     <string name="pause_btn_game_start">Game Pause Menu (START)</string>
@@ -140,6 +140,19 @@
     <string name="pause_toast_reverted">Draft edits discarded</string>
     <string name="pause_toast_reset_all">All HUD controls reset to default</string>
 
+    <!-- Mods -->
+    <string name="section_mods">Mods</string>
+    <string name="btn_add_mod">+ Add Mod (.zip)</string>
+    <string name="mods_none">No mods installed.</string>
+    <string name="mods_ready">Ticked mods are used the next time you press START.</string>
+    <string name="mods_hint">For mods that replace game files, such as .upk models and textures. Your game folder is never changed: untick a mod to go back to the original. If the game crashes or looks wrong, turn mods off first. Texmod (.tpf) and settings (.ini) mods are not supported.</string>
+    <string name="mod_row_fmt">%1$s\n%2$d files, %3$s</string>
+    <string name="mod_added_fmt">Added %1$s (%2$d files).</string>
+    <string name="mod_failed_fmt">Could not update mods: %1$s</string>
+    <string name="mod_remove">Remove</string>
+    <string name="mod_remove_title_fmt">Remove %1$s?</string>
+    <string name="mod_remove_message">This deletes the app\'s copy of the mod. Your game folder and the original zip are not touched.</string>
+
     <!-- Performance Overlay -->
     <string name="section_perf_overlay">Performance Overlay</string>
     <string name="label_perf_overlay">Show in game</string>
@@ -153,7 +166,7 @@
         <item>@string/perf_mode_compact</item>
         <item>@string/perf_mode_full</item>
     </string-array>
-    <string name="perf_overlay_modes_hint">Minimal: FPS and frame time.\nCompact: adds battery and heat.\nFull: adds 1-minute FPS, power draw, CPU, GPU, memory, clock and session time.\nYou can also change this in the in-game pause menu, under Camera &amp; Opt.</string>
+    <string name="perf_overlay_modes_hint">Minimal: FPS and frame time.\nCompact: adds battery and heat.\nFull: adds 1-minute FPS, power draw, CPU, GPU, memory, clock and session time.\nYou can also change this in the in-game pause menu, under Camera &amp; Opt. To move, resize or fade the overlay, open HUD &amp; Controls there and tap Customize Controls On Screen.</string>
     <string name="perf_overlay_legend">\nWhat the readings mean:\n• FPS / ms: frames per second, and the average time per frame. Green is close to your FPS cap.\n• 1MIN: average and lowest FPS over the last minute of play.\n• BATT: charge and battery temperature. Yellow from 40°C, red from 45°C.\n• PWR: power the whole phone is using, and a rough estimate of play time left.\n• HEAT: normal, warm, hot, throttled or critical, as reported by Android. At 100% of limit the phone slows down heavily to cool off.\n• CPU: share of all cores used by the game, fastest core speed, and temperature.\n• GPU: load and temperature.\n• RAM: memory used by the game, and memory still free.\nReadings your phone blocks are hidden. CPU and GPU temperature and GPU load are often blocked.\n</string>
     <string name="chk_perf_overlay">Developer graphics overlay (DXVK)</string>
     <string name="chk_perf_overlay_hint">A second display at top-left with a frame time graph and a shader compiler indicator. Useful for finding stutter; leave it off for normal play. Applies the next time you press START.</string>

@@ -243,6 +243,7 @@ public class TouchGamepadOverlayView extends View {
 
     /* Static pre-allocated labels (zero String allocations in onDraw) */
     private static final String STICK_DISPLAY_NAME  = "Left Stick";
+    private static final String PERF_PANEL_DISPLAY_NAME = "Performance Overlay";
     private static final String LABEL_COMBAT        = "⚔  COMBAT";
     private static final String LABEL_COMBAT_LOCKED = "⚔  COMBAT  •";
     private static final String LABEL_XBOX          = "⚔  XBOX";
@@ -568,6 +569,8 @@ public class TouchGamepadOverlayView extends View {
     private HudLayoutConfig hudConfig = new HudLayoutConfig();
     private OnCustomPauseListener customPauseListener;
     private OnEditSelectionListener editSelectionListener;
+    /** Separate view, but moved and resized with the same editor as the touch controls. */
+    private PerformanceOverlay perfPanel;
     private boolean externalPaused = false;
     private boolean editMode = false;
     private int editLayoutMode = MODE_COMBAT;
@@ -715,6 +718,23 @@ public class TouchGamepadOverlayView extends View {
 
     public void setOnEditSelectionListener(OnEditSelectionListener listener) {
         this.editSelectionListener = listener;
+    }
+
+    void setPerfPanel(PerformanceOverlay panel) {
+        perfPanel = panel;
+        panel.setOnBoundsChanged(() -> {
+            if (editMode) invalidate();
+        });
+    }
+
+    private boolean isPerfPanel(String key) {
+        return perfPanel != null && HudLayoutConfig.KEY_PERF_OVERLAY.equals(key);
+    }
+
+    private boolean hitTestPerfPanel(float x, float y) {
+        if (perfPanel == null || !perfPanel.isShown()) return false;
+        perfPanel.getBounds(editBoundsRect);
+        return editBoundsRect.contains(x, y);
     }
 
     public void setHudLayoutConfig(HudLayoutConfig config) {
@@ -918,7 +938,7 @@ public class TouchGamepadOverlayView extends View {
             invalidate();
             return;
         }
-        if (!HudLayoutConfig.KEY_STICK.equals(key) && findByKey(key) == null) {
+        if (!HudLayoutConfig.KEY_STICK.equals(key) && !isPerfPanel(key) && findByKey(key) == null) {
             return;
         }
         selectedEditKey = key;
@@ -941,6 +961,7 @@ public class TouchGamepadOverlayView extends View {
                 keys.add(c.key);
             }
         }
+        keys.add(HudLayoutConfig.KEY_PERF_OVERLAY);
         return keys;
     }
 
@@ -1158,6 +1179,7 @@ public class TouchGamepadOverlayView extends View {
         if (HudLayoutConfig.KEY_STICK.equals(key)) {
             return layoutMode == MODE_COMBAT;
         }
+        if (isPerfPanel(key)) return true;
         TouchCtrl c = findByKey(key);
         return c != null && (c.modes & modeBit) != 0;
     }
@@ -1285,6 +1307,7 @@ public class TouchGamepadOverlayView extends View {
         if (hudConfig == null) {
             hudConfig = new HudLayoutConfig();
         }
+        if (perfPanel != null) perfPanel.applyLayout(hudConfig);
 
         computeDefaults(viewW, viewH);
         rebuildStickGeometry();
@@ -1911,6 +1934,15 @@ public class TouchGamepadOverlayView extends View {
             canvas.drawCircle(cx, cy, hr, editSelectHaloPaint);
             canvas.drawCircle(cx, cy, hr, editSelectStrokePaint);
             editBoundsRect.set(cx - hr, cy - hr, cx + hr, cy + hr);
+        } else if (isPerfPanel(selectedEditKey)) {
+            if (!perfPanel.isShown()) return;
+            badgeLabel = PERF_PANEL_DISPLAY_NAME;
+            perfPanel.getBounds(editBoundsRect);
+            cx = editBoundsRect.centerX();
+            cy = editBoundsRect.centerY();
+            editBoundsRect.inset(-pad, -pad);
+            canvas.drawRoundRect(editBoundsRect, pad, pad, editSelectHaloPaint);
+            canvas.drawRoundRect(editBoundsRect, pad, pad, editSelectStrokePaint);
         } else {
             TouchCtrl c = findByKey(selectedEditKey);
             if (c == null) return;
@@ -2519,8 +2551,9 @@ public class TouchGamepadOverlayView extends View {
 
                 float newCx = x + editDragOffsetX;
                 float newCy = y + editDragOffsetY;
-                float normX = newCx / (float) viewW;
-                float normY = newCy / (float) viewH;
+                boolean dragsPanel = isPerfPanel(editDragKey);
+                float normX = dragsPanel ? perfPanel.normXForCenter(newCx) : newCx / (float) viewW;
+                float normY = dragsPanel ? perfPanel.normYForCenter(newCy) : newCy / (float) viewH;
 
                 if (hudConfig != null && hudConfig.snapToGrid) {
                     normX = Math.round(normX / SNAP_GRID_STEP) * SNAP_GRID_STEP;
@@ -2535,6 +2568,8 @@ public class TouchGamepadOverlayView extends View {
 
                 if (HudLayoutConfig.KEY_STICK.equals(editDragKey)) {
                     rebuildStickGeometry();
+                } else if (dragsPanel) {
+                    perfPanel.applyLayout(hudConfig);
                 } else {
                     rebuildControlGeometry(findByKey(editDragKey));
                 }
@@ -2571,6 +2606,9 @@ public class TouchGamepadOverlayView extends View {
             if (sel != null && (sel.modes & modeBit) != 0 && hitTestCtrlForEdit(sel, x, y)) {
                 return sel.key;
             }
+            if (isPerfPanel(selectedEditKey) && hitTestPerfPanel(x, y)) {
+                return selectedEditKey;
+            }
         }
 
         /* 1. Mode chip */
@@ -2603,6 +2641,9 @@ public class TouchGamepadOverlayView extends View {
             }
         }
         if (best != null) return best.key;
+
+        /* Performance overlay: after the buttons, which it can otherwise cover completely */
+        if (hitTestPerfPanel(x, y)) return HudLayoutConfig.KEY_PERF_OVERLAY;
 
         /* 4. Virtual Left Stick (COMBAT mode: both Native and Classic Xbox) */
         if (editLayoutMode == MODE_COMBAT) {
@@ -2651,6 +2692,12 @@ public class TouchGamepadOverlayView extends View {
             outXY[1] = stickBaseY;
             return;
         }
+        if (isPerfPanel(key)) {
+            perfPanel.getBounds(editBoundsRect);
+            outXY[0] = editBoundsRect.centerX();
+            outXY[1] = editBoundsRect.centerY();
+            return;
+        }
         TouchCtrl c = findByKey(key);
         if (c != null) {
             outXY[0] = c.cx;
@@ -2668,13 +2715,16 @@ public class TouchGamepadOverlayView extends View {
         String displayName;
         if (HudLayoutConfig.KEY_STICK.equals(key)) {
             displayName = STICK_DISPLAY_NAME;
+        } else if (isPerfPanel(key)) {
+            displayName = PERF_PANEL_DISPLAY_NAME;
         } else {
             TouchCtrl c = findByKey(key);
             if (c == null) return;
             displayName = c.displayName;
         }
 
-        boolean canHide = !HudLayoutConfig.KEY_CUSTOM_PAUSE.equals(key);
+        /* The overlay is switched off with its own mode setting instead. */
+        boolean canHide = !HudLayoutConfig.KEY_CUSTOM_PAUSE.equals(key) && !isPerfPanel(key);
         HudLayoutConfig.ControlOverride ov = (hudConfig != null) ? hudConfig.get(key) : null;
         float scale = (ov != null) ? HudLayoutConfig.clampControlScale(ov.scale) : 1.0f;
         float opacity = (ov != null) ? HudLayoutConfig.clampOpacity(ov.opacity) : 1.0f;
@@ -2687,8 +2737,11 @@ public class TouchGamepadOverlayView extends View {
             normY = HudLayoutConfig.clampNormY(ov.normY);
         } else if (viewW > 0 && viewH > 0) {
             getControlCenter(key, editCenterTmp);
-            normX = HudLayoutConfig.clampNormX(editCenterTmp[0] / (float) viewW);
-            normY = HudLayoutConfig.clampNormY(editCenterTmp[1] / (float) viewH);
+            boolean panel = isPerfPanel(key);
+            normX = HudLayoutConfig.clampNormX(panel
+                    ? perfPanel.normXForCenter(editCenterTmp[0]) : editCenterTmp[0] / (float) viewW);
+            normY = HudLayoutConfig.clampNormY(panel
+                    ? perfPanel.normYForCenter(editCenterTmp[1]) : editCenterTmp[1] / (float) viewH);
         } else {
             normX = 0.5f;
             normY = 0.5f;
