@@ -13,7 +13,8 @@
   editor (key `perf_overlay`, position stored as a share of free space) and has a lighter background; (2) launcher **Mods**
   section (`ModManager.java`, `ModsSection.java`): mods are unpacked to `<filesDir>/Mods/` and symlinked into `UserData/`, which
   `dmc_vfs_resolve_read_path` checks before the game folder, so game files stay read-only; tested in CI by
-  `tools/ModManagerTest.java`; (3) APKs are named after version and build time. Mods not yet tested in the running game.
+  `tools/ModManagerTest.java`; (3) APKs are named after version and build time. Overlay editor and mods confirmed working by the user on
+  2027-01-01. Texmod (`.tpf`) support was considered and declined by the user.
 - **`0.7.13-personal.1`** (`versionCode 49`, Java-only, native libraries unchanged from upstream `0.7.13`): the FPS pill became a
   performance overlay (`PerformanceOverlay.java`) with Off/Minimal/Compact/Full modes, selectable in the launcher and the pause
   menu. Saved `showFps` settings carry over (`true` -> Compact, `false` -> Off). Removed the outdated FOV slider document; the slider had
